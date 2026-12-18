@@ -55,9 +55,11 @@ import {
   L2_WIDGET_METADATA_KEY,
   dispatchL2WidgetsRollbackFloor,
   dispatchL2WidgetsSidecarIngest,
+  getL2WidgetCrossRealmLink,
   getL2WidgetDebugForceUnlock,
   listL2Widgets,
   mutateStatDataSafe,
+  setL2WidgetCrossRealmLink,
   setL2WidgetDebugForceUnlock,
 } from '../modules/l2WidgetRegistry.js';
 import {
@@ -1165,6 +1167,10 @@ export function createStHostAdapter(opts = {}) {
         current.debugForceUnlock = Boolean(current.debugForceUnlock);
         setL2WidgetDebugForceUnlock(current.debugForceUnlock);
       }
+      if ('crossRealmFortuneLink' in persisted) {
+        current.crossRealmFortuneLink = Boolean(current.crossRealmFortuneLink);
+        setL2WidgetCrossRealmLink(current.crossRealmFortuneLink);
+      }
       if (rawUserDefaultPortraits && typeof rawUserDefaultPortraits === 'object') {
         current.userDefaultPortraits = normalizeUserDefaultPortraitsSettings({
           ...(current.userDefaultPortraits || DEFAULT_USER_PORTRAITS),
@@ -1194,12 +1200,17 @@ export function createStHostAdapter(opts = {}) {
     return current;
   }
 
-  // Sync persisted debugForceUnlock flag once on adapter startup if explicitly configured
+  // Sync persisted debugForceUnlock & crossRealmFortuneLink flags once on adapter startup if explicitly configured
   try {
     const bootCtx = getStContext();
     const bootSaved = bootCtx?.extensionSettings?.[EXT_SETTINGS_NAMESPACE];
-    if (bootSaved && typeof bootSaved === 'object' && 'debugForceUnlock' in bootSaved) {
-      setL2WidgetDebugForceUnlock(Boolean(bootSaved.debugForceUnlock));
+    if (bootSaved && typeof bootSaved === 'object') {
+      if ('debugForceUnlock' in bootSaved) {
+        setL2WidgetDebugForceUnlock(Boolean(bootSaved.debugForceUnlock));
+      }
+      if ('crossRealmFortuneLink' in bootSaved) {
+        setL2WidgetCrossRealmLink(Boolean(bootSaved.crossRealmFortuneLink));
+      }
     }
   } catch {
     // ignore boot sync error
@@ -2952,6 +2963,25 @@ export function createStHostAdapter(opts = {}) {
       for (const cb of settingsListeners) {
         try {
           cb({ debugForceUnlock: flag });
+        } catch {
+          // ignore
+        }
+      }
+      return flag;
+    },
+    getCrossRealmFortuneLink: () => {
+      const s = getSettings();
+      if (s && 'crossRealmFortuneLink' in s) return Boolean(s.crossRealmFortuneLink);
+      return Boolean(getL2WidgetCrossRealmLink());
+    },
+    setCrossRealmFortuneLink: (enabled) => {
+      const flag = Boolean(enabled);
+      saveSettings({ crossRealmFortuneLink: flag });
+      setL2WidgetCrossRealmLink(flag);
+      syncPrompt(false);
+      for (const cb of settingsListeners) {
+        try {
+          cb({ crossRealmFortuneLink: flag });
         } catch {
           // ignore
         }

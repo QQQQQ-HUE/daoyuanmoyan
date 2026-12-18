@@ -17,9 +17,11 @@ import {
   sanitizePromptManagerForExport,
 } from './promptManager.js';
 import {
+  getL2WidgetCrossRealmLink,
   getL2WidgetDebugForceUnlock,
   listL2Widgets,
   registerL2Widget,
+  setL2WidgetCrossRealmLink,
   setL2WidgetDebugForceUnlock,
   setL2WidgetEnabled,
   unregisterL2Widget,
@@ -365,6 +367,27 @@ export function createPluginApiBridge({ win, adapter, hud }) {
       }
       emit('l2-widgets', { action: 'debug-force-unlock', enabled: flag });
       emit('settings', { debugForceUnlock: flag });
+      void hud?.refresh?.(true);
+      return flag;
+    },
+    getCrossRealmFortuneLink: () => {
+      if (typeof adapter?.getCrossRealmFortuneLink === 'function') {
+        return Boolean(adapter.getCrossRealmFortuneLink());
+      }
+      const s = adapter?.getSettings?.();
+      if (s && 'crossRealmFortuneLink' in s) return Boolean(s.crossRealmFortuneLink);
+      return Boolean(getL2WidgetCrossRealmLink());
+    },
+    setCrossRealmFortuneLink: (enabled) => {
+      const flag = Boolean(enabled);
+      if (typeof adapter?.setCrossRealmFortuneLink === 'function') {
+        adapter.setCrossRealmFortuneLink(flag);
+      } else {
+        setL2WidgetCrossRealmLink(flag);
+        adapter?.onUpdateSettings?.({ crossRealmFortuneLink: flag });
+      }
+      emit('l2-widgets', { action: 'cross-realm-fortune-link', enabled: flag });
+      emit('settings', { crossRealmFortuneLink: flag });
       void hud?.refresh?.(true);
       return flag;
     },

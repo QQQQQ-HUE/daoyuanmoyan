@@ -78,6 +78,7 @@ import {
   ensureWidgetCssInShadowRoot,
   extractExternalWidgetIdFromVisionTab,
   getL2Widget,
+  getL2WidgetCrossRealmLink,
   getL2WidgetDebugForceUnlock,
   getPendingActionBuffersSignature,
   getUnlockedL2Widgets,
@@ -87,6 +88,7 @@ import {
   listL2Widgets,
   normalizeExternalVisionTabId,
   resolveSupersededFortuneSets,
+  setL2WidgetCrossRealmLink,
   setL2WidgetDebugForceUnlock,
 } from './l2WidgetRegistry.js';
 
@@ -1903,6 +1905,7 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
       isMobileMode: getDeviceMode() === 'mobile',
       theme: snap.settings?.theme || 'pine-gold',
       outputMode: getCurrentOutputMode(snap),
+      crossRealmFortuneLink: Boolean(hostAdapter.getCrossRealmFortuneLink?.() ?? getL2WidgetCrossRealmLink()),
       hasActiveInput: detectWidgetActiveInput(shadowRoot, containerEl),
     };
   }
@@ -2393,6 +2396,9 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
           <div class="nyp-api-pop-row is-inline">
             <label class="nyp-api-pop-lbl"><input type="checkbox" data-api-field="debugForceUnlock"${(hostAdapter.getDebugForceUnlock?.() ?? Boolean(snap.settings?.debugForceUnlock) ?? getL2WidgetDebugForceUnlock()) ? ' checked' : ''} /> 调试强开全部二级扩展组件（跳过气运门控，保留性别/灵宠裁剪）</label>
           </div>
+          <div class="nyp-api-pop-row is-inline">
+            <label class="nyp-api-pop-lbl"><input type="checkbox" data-api-field="crossRealmFortuneLink"${(hostAdapter.getCrossRealmFortuneLink?.() ?? (snap.settings?.crossRealmFortuneLink !== false) ?? getL2WidgetCrossRealmLink()) ? ' checked' : ''} /> 诸天跨界气运互通解锁（当铺/拍卖/神豪/借贷/直播/聊天群任一气运解锁全部诸天扩展）</label>
+          </div>
           <div class="nyp-api-pop-row">
             <span class="nyp-api-pop-lbl">通道类型</span>
             <select class="nyp-api-pop-sel" data-api-field="provider">
@@ -2624,6 +2630,23 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
         nextVal
           ? '已开启「调试强开全部二级扩展组件」（仅跳过气运门控，仍遵循性别与灵宠过滤）'
           : '已关闭调试强开模式，恢复正常气运解锁门控'
+      );
+      void refresh(true);
+    });
+
+    const crossRealmChk = mask.querySelector('[data-api-field="crossRealmFortuneLink"]');
+    crossRealmChk?.addEventListener('change', () => {
+      const nextVal = Boolean(crossRealmChk.checked);
+      if (typeof hostAdapter.setCrossRealmFortuneLink === 'function') {
+        hostAdapter.setCrossRealmFortuneLink(nextVal);
+      } else {
+        setL2WidgetCrossRealmLink(nextVal);
+        hostAdapter.onUpdateSettings?.({ crossRealmFortuneLink: nextVal });
+      }
+      setPopStatus(
+        nextVal
+          ? '已开启「诸天跨界气运互通解锁」（当铺/拍卖/直播/聊天群等任一气运可联动解锁全部诸天扩展）'
+          : '已关闭跨界气运互通，恢复各扩展严格独立气运门控'
       );
       void refresh(true);
     });
@@ -3776,12 +3799,22 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
       const nextCfg = readFormConfig();
       if (act === 'save') {
         const debugVal = Boolean(mask.querySelector('[data-api-field="debugForceUnlock"]')?.checked);
+        const crossRealmVal = Boolean(mask.querySelector('[data-api-field="crossRealmFortuneLink"]')?.checked);
         if (typeof hostAdapter.setDebugForceUnlock === 'function') {
           hostAdapter.setDebugForceUnlock(debugVal);
         } else {
           setL2WidgetDebugForceUnlock(debugVal);
         }
-        hostAdapter.onUpdateSettings?.({ extraApi: nextCfg, debugForceUnlock: debugVal });
+        if (typeof hostAdapter.setCrossRealmFortuneLink === 'function') {
+          hostAdapter.setCrossRealmFortuneLink(crossRealmVal);
+        } else {
+          setL2WidgetCrossRealmLink(crossRealmVal);
+        }
+        hostAdapter.onUpdateSettings?.({
+          extraApi: nextCfg,
+          debugForceUnlock: debugVal,
+          crossRealmFortuneLink: crossRealmVal,
+        });
         syncApiHeaderBtnVisual();
         setPopStatus(
           `已保存配置（通道：${nextCfg.provider}${nextCfg.provider === 'vertex' ? `·${nextCfg.vertexMode}/${nextCfg.vertexLocation}` : ''} · 超时 ${nextCfg.timeoutSec}s）`
@@ -4481,6 +4514,7 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
     ].join('|');
     const widgetDigest =
       (getL2WidgetDebugForceUnlock() ? 'U1:' : 'U0:') +
+      (getL2WidgetCrossRealmLink() ? 'L1:' : 'L0:') +
       listL2Widgets({ side: 'all' })
         .map(
           (w) =>

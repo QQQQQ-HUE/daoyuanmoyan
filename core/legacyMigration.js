@@ -100,6 +100,7 @@ export const DEFAULT_EXTENSION_SETTINGS = {
   enableDomPurifier: true,
   portraitAutoSniff: true,
   debugForceUnlock: false,
+  crossRealmFortuneLink: true,
   theme: 'pine-gold',
   genderFilterMode: 'male-strict-female-bi',
   hudMaxWidthPx: 940,
@@ -246,6 +247,7 @@ export function ensureAndMigrateExtensionSettings(extensionSettingsRoot, storage
     version: '1.3.0',
   };
   merged.debugForceUnlock = Boolean(merged.debugForceUnlock);
+  merged.crossRealmFortuneLink = merged.crossRealmFortuneLink !== false;
 
   // Normalize any legacy v1.0.0 {edge, y} or {x, y} already saved in extensionSettings
   const normExistingDock = normalizeMobileOrbDock(merged.mobileOrbDock);

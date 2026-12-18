@@ -98,6 +98,7 @@ async function mountExtensionSettingsPanel(adapter, hudInstance) {
     const chkPurifier = panelEl.querySelector('#dyq-ext-purifier');
     const chkSniff = panelEl.querySelector('#dyq-ext-portrait-sniff');
     const chkDebugForceUnlock = panelEl.querySelector('#dyq-ext-debug-force-unlock');
+    const chkCrossRealmLink = panelEl.querySelector('#dyq-ext-cross-realm-link');
     const selTheme = panelEl.querySelector('#dyq-ext-theme');
     const selGender = panelEl.querySelector('#dyq-ext-gender-filter');
     const selMaxW = panelEl.querySelector('#dyq-ext-max-width');
@@ -108,6 +109,11 @@ async function mountExtensionSettingsPanel(adapter, hudInstance) {
     if (chkSniff) chkSniff.checked = s.portraitAutoSniff !== false;
     if (chkDebugForceUnlock) {
       chkDebugForceUnlock.checked = Boolean(adapter.getDebugForceUnlock?.() ?? s.debugForceUnlock);
+    }
+    if (chkCrossRealmLink) {
+      chkCrossRealmLink.checked = Boolean(
+        adapter.getCrossRealmFortuneLink?.() ?? (s.crossRealmFortuneLink !== false)
+      );
     }
     if (selTheme) selTheme.value = String(s.theme || 'pine-gold');
     if (selGender) selGender.value = String(s.genderFilterMode || 'male-strict-female-bi');
@@ -296,6 +302,12 @@ async function mountExtensionSettingsPanel(adapter, hudInstance) {
         adapter.setDebugForceUnlock(Boolean(t.checked));
       } else {
         adapter.onUpdateSettings({ debugForceUnlock: Boolean(t.checked) });
+      }
+    } else if (t.id === 'dyq-ext-cross-realm-link') {
+      if (typeof adapter.setCrossRealmFortuneLink === 'function') {
+        adapter.setCrossRealmFortuneLink(Boolean(t.checked));
+      } else {
+        adapter.onUpdateSettings({ crossRealmFortuneLink: Boolean(t.checked) });
       }
     } else if (t.id === 'dyq-ext-theme') {
       adapter.onUpdateSettings({ theme: String(t.value) });

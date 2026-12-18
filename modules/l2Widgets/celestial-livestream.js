@@ -491,7 +491,7 @@ export default {
     const getModeFlags = () => {
       const stat = (typeof bridge.getStatData === 'function' ? bridge.getStatData() : {}) || {};
       const hasNormal = isFortuneActiveOnStat(stat, ['直播修仙']) || !isFortuneActiveOnStat(stat, ['双修直播']);
-      const hasDark = isFortuneActiveOnStat(stat, ['双修直播']);
+      const hasDark = isFortuneActiveOnStat(stat, ['双修直播']) || Boolean(liveCtx?.crossRealmFortuneLink);
       return { stat, hasNormal, hasDark };
     };
 

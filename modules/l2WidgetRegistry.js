@@ -174,6 +174,27 @@ const APPEND_ONLY_SIDECAR_WIDGET_IDS = new Set(['xiuzhen-chat-group', 'celestial
 let actionSeq = 0;
 
 let globalDebugForceUnlock = false;
+let globalCrossRealmFortuneLink = true;
+
+const CROSS_REALM_LINKED_WIDGET_IDS = new Set([
+  'xiuzhen-chat-group',
+  'celestial-livestream',
+  'myriad-auction-pawn',
+]);
+
+const CROSS_REALM_LINK_FALLBACK_FORTUNES = [
+  '真·诸天聊天群',
+  '诸天聊天群',
+  '真·直播修仙',
+  '直播修仙',
+  '双修直播',
+  '真·万界当铺',
+  '万界当铺',
+  '真·诸天拍卖会',
+  '诸天拍卖会',
+  '真·神豪大撒币',
+  '借贷修仙',
+];
 
 function clonePlain(val) {
   if (val === null || val === undefined) return val;
@@ -604,6 +625,31 @@ export function getL2WidgetDebugForceUnlock() {
   return globalDebugForceUnlock;
 }
 
+export function setL2WidgetCrossRealmLink(enabled) {
+  const next = Boolean(enabled);
+  if (next === globalCrossRealmFortuneLink) return next;
+  globalCrossRealmFortuneLink = next;
+  notifyRegistryChanged('cross-realm-link', next ? '1' : '0');
+  return next;
+}
+
+export function getL2WidgetCrossRealmLink() {
+  return globalCrossRealmFortuneLink;
+}
+
+function collectCrossRealmLinkFortunes() {
+  const set = new Set(CROSS_REALM_LINK_FALLBACK_FORTUNES);
+  for (const wid of CROSS_REALM_LINKED_WIDGET_IDS) {
+    const w = widgetRegistry.get(wid);
+    if (!w || !Array.isArray(w.matchFortunes)) continue;
+    for (const raw of w.matchFortunes) {
+      const f = String(raw || '').trim();
+      if (f) set.add(f);
+    }
+  }
+  return Array.from(set);
+}
+
 /**
  * Safely invokes a widget's optional `canShow(ctx)` dynamic gate hook.
  * Catches any runtime exception and degrades safely to `false` so the host HUD never crashes.
@@ -651,6 +697,10 @@ export function evaluateL2WidgetCanShow(widget, statData, opts = {}, fortuneInfo
 export function isL2WidgetUnlocked(widget, statData, opts = {}) {
   if (!widget || widget.enabled === false) return false;
   const forceUnlock = Boolean(opts?.debugForceUnlock || globalDebugForceUnlock);
+  const crossRealmLink =
+    opts?.crossRealmFortuneLink !== undefined
+      ? Boolean(opts.crossRealmFortuneLink)
+      : globalCrossRealmFortuneLink;
   const fortuneInfo = extractActiveHeroFortunes(statData);
 
   if (!forceUnlock) {
@@ -659,10 +709,14 @@ export function isL2WidgetUnlocked(widget, statData, opts = {}) {
       : [];
     if (required.length > 0) {
       const mode = widget.matchMode === 'all' ? 'all' : 'any';
-      const fortuneMatched =
+      let fortuneMatched =
         mode === 'all'
           ? required.every((name) => fortuneInfo.isFortuneActive(name))
           : required.some((name) => fortuneInfo.isFortuneActive(name));
+      if (!fortuneMatched && crossRealmLink && CROSS_REALM_LINKED_WIDGET_IDS.has(widget.id)) {
+        const linkFortunes = collectCrossRealmLinkFortunes();
+        fortuneMatched = linkFortunes.some((name) => fortuneInfo.isFortuneActive(name));
+      }
       if (!fortuneMatched) return false;
     }
   }
