@@ -638,6 +638,20 @@ const statMatchesLedger = (statData, ledger) => {
     checkedCount += 1;
     if (!(name in arts)) return false;
   }
+  for (const name of Array.isArray(ledger.removedArtifactNames) ? ledger.removedArtifactNames : []) {
+    checkedCount += 1;
+    if (name in arts) return false;
+  }
+  for (const [name, expectedObj] of Object.entries(ledger.updatedArtifacts || {})) {
+    checkedCount += 1;
+    const curObj = unwrapMvuVal(arts[name]);
+    if (!curObj || typeof curObj !== 'object') return false;
+    const expWear = Number(unwrapMvuVal(expectedObj?.损耗度) ?? 0);
+    const curWear = Number(unwrapMvuVal(curObj?.损耗度) ?? 0);
+    const expState = String(unwrapMvuVal(expectedObj?.状态) || '');
+    const curState = String(unwrapMvuVal(curObj?.状态) || '');
+    if (curWear !== expWear || (expState && curState !== expState)) return false;
+  }
   const gongfa = getStatSectionObject(statData, '功法', false) || {};
   for (const name of Object.keys(ledger.grantedArts || {})) {
     checkedCount += 1;
@@ -663,11 +677,29 @@ const applyLedgerToStatDataInPlace = (statData, ledger) => {
     changed = true;
   }
   const grantedArtifacts = ledger.grantedArtifacts || {};
-  if (Object.keys(grantedArtifacts).length > 0) {
+  const updatedArtifacts = ledger.updatedArtifacts || {};
+  const removedArtifactNames = Array.isArray(ledger.removedArtifactNames) ? ledger.removedArtifactNames : [];
+  if (
+    Object.keys(grantedArtifacts).length > 0 ||
+    Object.keys(updatedArtifacts).length > 0 ||
+    removedArtifactNames.length > 0
+  ) {
     const arts = getStatSectionObject(statData, '器物', true);
     for (const [name, obj] of Object.entries(grantedArtifacts)) {
       if (!(name in arts)) {
         arts[name] = clonePlainData(obj);
+        changed = true;
+      }
+    }
+    for (const [name, obj] of Object.entries(updatedArtifacts)) {
+      if (name && obj) {
+        arts[name] = clonePlainData(obj);
+        changed = true;
+      }
+    }
+    for (const name of removedArtifactNames) {
+      if (name && name in arts) {
+        delete arts[name];
         changed = true;
       }
     }
@@ -740,7 +772,7 @@ const resolveGroupSealText = (stat) => {
 
 export default {
   id: 'xiuzhen-chat-group',
-  version: '1.1.0',
+  version: '1.2.0',
   title: '诸天聊天群',
   icon: '💬',
   side: 'user',
@@ -2082,6 +2114,46 @@ export default {
         desc: '四阶破境灵丹（五行灵髓、虚空花炼制），元婴大圆满感悟天地法则碎片、踏入化神期的关键圣药。',
       },
       {
+        id: 'pts_pill_xuhe',
+        name: '虚合破元丹 ×1',
+        category: '丹药',
+        kind: '丹药',
+        itemKey: '虚合破元丹',
+        qty: 1,
+        costPoints: 620,
+        desc: '五阶破境灵丹（空灵晶液为主药，辅以星辰砂、九天雷击木、无根神水），化神大圆满肉身融道、突破炼虚期专属秘丹。',
+      },
+      {
+        id: 'pts_pill_tiangang',
+        name: '天罡合体丹 ×1',
+        category: '丹药',
+        kind: '丹药',
+        itemKey: '天罡合体丹',
+        qty: 1,
+        costPoints: 900,
+        desc: '六阶破境战略神丹（三元归一果为主药，辅以阳噬金、万年玉髓），炼虚大圆满叩关合体期必备，宗门亦需长老会表决方可动用。',
+      },
+      {
+        id: 'pts_pill_xuling',
+        name: '虚灵丹 ×1',
+        category: '丹药',
+        kind: '丹药',
+        itemKey: '虚灵丹',
+        qty: 1,
+        costPoints: 1350,
+        desc: '七阶镇宗级破境神丹（九转还魂草根须为主药，辅以血玉参、珑心兰、朱月莲、龙血提），合体大圆满迈入大乘期的无上依仗。',
+      },
+      {
+        id: 'pts_pill_dujie',
+        name: '渡劫仙丹 ×1',
+        category: '丹药',
+        kind: '丹药',
+        itemKey: '渡劫仙丹',
+        qty: 1,
+        costPoints: 2000,
+        desc: '八阶飞升奇丹（玄黄之气为主药，辅以仙界遗种朱雀果、玄武鳞粉），大乘大圆满引动丹劫而成，助修士硬抗九重飞升天劫踏入渡劫期。',
+      },
+      {
         id: 'pts_tea_wudao',
         name: '悟道古茶叶 ×1',
         category: '丹药',
@@ -2285,6 +2357,52 @@ export default {
         grantDesc: '荒天帝随手封存了一缕草字剑意的护身玉符，危急关头激发可震慑宵小、斩破低阶禁制或护持脱身。',
         helpPrompt: '向荒天帝求取一缕护身剑意撑腰，荒天帝豪爽应允并在群内霸气发话，隔空凝出一枚「荒天帝剑意玉符」护持主角',
         desc: '兑换荒天帝隔空封存的「荒天帝剑意玉符」一枚，同时触发荒天帝在群内现身撑腰，危急时刻可激发威慑强敌。',
+      },
+      {
+        id: 'pts_help_han_ripen',
+        name: '韩天尊·小绿瓶催熟',
+        category: '帮助',
+        kind: '帮助',
+        helper: '韩天尊',
+        costPoints: 85,
+        interactivePanel: 'herb-ripen',
+        desc: '消耗积分请韩天尊滴出一缕掌天绿液，将储物袋中的普通/百年灵药直接催熟为千年或万年破境主药（无灵药时亦可单取绿液备用）。',
+      },
+      {
+        id: 'pts_help_wash_repair',
+        name: '跨界器尊·洗印修复',
+        category: '帮助',
+        kind: '帮助',
+        helper: '无始大帝',
+        costPoints: 100,
+        interactivePanel: 'artifact-repair',
+        desc: '免去黑市洗印被黑吃黑风险！请群内器道大能隔空抹除高阶法宝上的原主神识烙印，并将器物损耗度彻底清零、恢复完好。',
+      },
+      {
+        id: 'pts_help_henren_veil',
+        name: '狠人大帝·一念掩体',
+        category: '帮助',
+        kind: '帮助',
+        helper: '狠人大帝',
+        costPoints: 140,
+        grantItem: '荒古掩体道印',
+        grantQty: 1,
+        grantDesc: '狠人大帝一念凝出的混沌遮蔽道印，可替身怀特殊体质或逆天重宝的主角屏蔽大能神识窥探与因果锁定。',
+        helpPrompt: '向狠人大帝求取「一念掩体」遮蔽自身特殊体质与重宝气息，狠人大帝现身落下一道「荒古掩体道印」助主角屏蔽高阶窥探与因果锁定',
+        desc: '请狠人大帝以绝世手段掩盖主角特殊体质、异象或随身重宝气息，屏蔽大能窥探与因果锁定，附赠「荒古掩体道印」×1。',
+      },
+      {
+        id: 'pts_help_tribulation_guard',
+        name: '渡劫/心魔护道阵',
+        category: '帮助',
+        kind: '帮助',
+        helper: '诸天群友',
+        costPoints: 160,
+        grantItem: '诸天护道阵印',
+        grantQty: 1,
+        grantDesc: '汇聚荒天帝、叶天帝与九天玄女道韵的跨界护道阵印，突破大境界遭遇雷劫与心魔劫时可隔空稳固道心、压劫护法。',
+        helpPrompt: '主角在大境界破境关键节点兑换「渡劫/心魔护道阵」，请诸天群友共同隔空显化护道光幕，助主角稳固道心、分担雷劫与心魔威压（严守天道破境丹规则）',
+        desc: '大境界突破必经雷劫与心魔劫！花积分请诸天群友隔空布下护道阵法稳固道心、护法压劫，附赠「诸天护道阵印」×1。',
       },
       {
         id: 'pts_help_avatar',
@@ -2534,38 +2652,13 @@ export default {
     const runtimeUnsubscribers = [];
     const handledCustomEvents = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
 
-    const getAllRosterMembers = (stat) => {
-      const list = CORE_MEMBERS.map((m) => ({
+    const getAllRosterMembers = () =>
+      CORE_MEMBERS.map((m) => ({
         ...m,
         source: '诸天群友',
         bondText: '群内道友',
         portraitUrl: '',
       }));
-      const addFromStat = (record, groupLabel, bondKey) => {
-        if (!record || typeof record !== 'object') return;
-        for (const [name, raw] of Object.entries(record)) {
-          if (!name || name.startsWith('$')) continue;
-          const info = unwrapVal(raw);
-          if (!info || typeof info !== 'object') continue;
-          if (list.some((x) => x.name === name)) continue;
-          const resolved = bridge.resolvePortrait?.(name, { statData: stat }) || {};
-          list.push({
-            name,
-            title: groupLabel,
-            realm: String(unwrapVal(info.境界) || '未知境界'),
-            sect: String(unwrapVal(info.头衔) || unwrapVal(info.背景) || groupLabel),
-            bio: String(unwrapVal(info.性格) || unwrapVal(info.描述) || '同界同行道友。'),
-            glyph: name.slice(0, 1),
-            source: groupLabel,
-            bondText: `${bondKey} ${String(unwrapVal(info[bondKey]) ?? '—')}`,
-            portraitUrl: resolved.url || '',
-          });
-        }
-      };
-      addFromStat(unwrapVal(stat?.道侣), '道侣', '亲密');
-      addFromStat(unwrapVal(stat?.人物), '人物', '好感');
-      return list;
-    };
 
     const recordPendingRefund = (refundEntry, logText, explicitAnchor = null) => {
       const worldTime = String(unwrapVal(readLiveStatDataCompat(bridge)?.世界?.当前时间) || '方才');
@@ -2605,6 +2698,8 @@ export default {
       afterStat,
       netBagDeltas = {},
       grantedArtifacts = {},
+      updatedArtifacts = {},
+      removedArtifactNames = [],
       grantedArts = {},
     }) => {
       if (!anchor) return;
@@ -2620,6 +2715,10 @@ export default {
               netBagDeltas: { ...(existing.netBagDeltas || {}) },
               expectedBag: { ...(existing.expectedBag || {}) },
               grantedArtifacts: { ...(existing.grantedArtifacts || {}) },
+              updatedArtifacts: { ...(existing.updatedArtifacts || {}) },
+              removedArtifactNames: Array.isArray(existing.removedArtifactNames)
+                ? [...existing.removedArtifactNames]
+                : [],
               grantedArts: { ...(existing.grantedArts || {}) },
               updatedAt: Date.now(),
             }
@@ -2631,6 +2730,8 @@ export default {
               netBagDeltas: {},
               expectedBag: {},
               grantedArtifacts: {},
+              updatedArtifacts: {},
+              removedArtifactNames: [],
               grantedArts: {},
               updatedAt: Date.now(),
             };
@@ -2646,6 +2747,16 @@ export default {
         }
         for (const [name, obj] of Object.entries(grantedArtifacts || {})) {
           if (name && obj) nextLedger.grantedArtifacts[name] = clonePlainData(obj);
+        }
+        for (const [name, obj] of Object.entries(updatedArtifacts || {})) {
+          if (name && obj) nextLedger.updatedArtifacts[name] = clonePlainData(obj);
+        }
+        for (const name of Array.isArray(removedArtifactNames) ? removedArtifactNames : []) {
+          if (name && !nextLedger.removedArtifactNames.includes(name)) {
+            nextLedger.removedArtifactNames.push(name);
+            delete nextLedger.grantedArtifacts[name];
+            delete nextLedger.updatedArtifacts[name];
+          }
         }
         for (const [name, obj] of Object.entries(grantedArts || {})) {
           if (name && obj) nextLedger.grantedArts[name] = clonePlainData(obj);
@@ -3468,6 +3579,67 @@ export default {
       }
     };
 
+    const estimatePawnValuation = (category, name, info, qty = 1) => {
+      const cleanQty = Math.max(1, Math.floor(Number(qty || 1)));
+      const nm = String(name || '').trim();
+      if (category === '灵石') {
+        if (nm === '下品灵石') return Math.floor(cleanQty / 10);
+        if (nm === '中品灵石') return cleanQty * 2;
+        if (nm === '上品灵石') return cleanQty * 12;
+        if (nm === '极品灵石') return cleanQty * 110;
+        if (nm === '仙灵石' || nm === '仙石') return cleanQty * 280;
+        return Math.floor(cleanQty / 10);
+      }
+      if (category === '器物') {
+        const gradeText = `${String(unwrapVal(info?.等级) || '')} ${String(unwrapVal(info?.类型) || '')} ${nm}`;
+        let base = 24;
+        if (/仙器/.test(gradeText) && !/伪仙器|胚子/.test(gradeText)) base = 680;
+        else if (/伪仙器|仙器胚子/.test(gradeText)) base = 480;
+        else if (/先天灵宝/.test(gradeText)) base = 360;
+        else if (/通天灵宝|仿制灵宝|灵宝/.test(gradeText)) base = 200;
+        else if (/古宝/.test(gradeText)) base = 110;
+        else if (/四阶|五阶/.test(gradeText)) base = 90;
+        else if (/法宝|三阶/.test(gradeText)) base = 50;
+        else if (/法器|一阶|二阶/.test(gradeText)) base = 22;
+        const wear = Math.max(0, Math.min(100, Number(unwrapVal(info?.损耗度) || 0)));
+        const wearFactor = wear >= 100 ? 0.25 : Math.max(0.35, 1 - wear * 0.005);
+        return Math.max(5, Math.round(base * wearFactor));
+      }
+      const descText = `${nm} ${String(unwrapVal(info?.描述) || '')}`;
+      let unitPts = 5;
+      if (/玄黄|超脱|帝流浆|混沌道果|渡劫仙丹|蕴仙|化界|玄道|不死花/.test(descText)) unitPts = 160;
+      else if (/虚灵丹|天罡合体|虚合破元|十万年|九转还魂|三元归一|空灵晶|化婴丹|替死/.test(descText)) unitPts = 90;
+      else if (/万年|悟道古茶|血玉参|相生神游|凝金丹|龙血|绿液|御兽袋|遁逃/.test(descText)) unitPts = 45;
+      else if (/千年|筑基丹|妖丹|内丹|剑气符|护道|掩体/.test(descText)) unitPts = 18;
+      else if (/百年|护心符|灵药|灵草|精血|材料|符/.test(descText)) unitPts = 10;
+      return unitPts * cleanQty;
+    };
+
+    const getHanHaggleQuote = (category, name, pts) => {
+      if (pts <= 0) {
+        return '韩天尊斜睨一眼：「十块下品灵石都凑不齐？莫拿沙砾来糊弄老夫！」';
+      }
+      if (category === '器物') {
+        return `韩天尊捏着算盘打量「${name}」：「成色也就一般，还带旧主气机，最多作价 ${pts} 积分，爱当不当！」`;
+      }
+      if (category === '灵石') {
+        return `韩天尊飞快扫过灵石纯度：「跨界折算损耗大得很，给足你 ${pts} 积分算老夫厚道了。」`;
+      }
+      return `韩天尊拨弄小绿瓶撇嘴道：「这「${name}」灵气散了不少，勉强折你 ${pts} 积分，换不换痛快点！」`;
+    };
+
+    const buildRipenedHerbResult = (sourceName, sourceDesc) => {
+      const clean = String(sourceName || '').trim();
+      let nextName = '';
+      if (/百年/.test(clean)) nextName = clean.replace(/百年/g, '千年');
+      else if (/千年/.test(clean)) nextName = clean.replace(/千年/g, '万年');
+      else if (/万年/.test(clean)) nextName = clean.replace(/万年/g, '十万年');
+      else nextName = `千年·${clean}`;
+      const baseDesc = String(sourceDesc || clean).trim();
+      const nextDesc = `${baseDesc}（经韩天尊掌天小绿瓶灵液隔空催熟，药龄暴涨、药性醇厚精纯，可充作高阶炼丹或破境丹药主药）`;
+      return { nextName, nextDesc };
+    };
+
     // Action: Redeem Points Shop Item (supports 功法 / 灵石 / 丹药 / 器物 / 符箓 / 大佬帮助)
     const handleRedeemPoints = async (itemSpec) => {
       try {
@@ -3478,6 +3650,10 @@ export default {
         const st = ensureState();
         if (Number(st.points || 0) < itemSpec.costPoints) {
           bridge.notify('warning', `群积分不足 ${itemSpec.costPoints}，请先签到或交付群悬赏`);
+          return;
+        }
+        if (itemSpec.interactivePanel) {
+          openDetailOrDrawer(itemSpec.interactivePanel, { itemSpecId: itemSpec.id });
           return;
         }
         const stat = readLiveStatDataCompat(bridge);
@@ -3610,6 +3786,315 @@ export default {
         refreshAllViews();
       } catch (err) {
         bridge.notify('error', `积分兑换失败：${err?.message || '未知异常'}`);
+      }
+    };
+
+    // Action: Pawn surplus stones, bag items, or artifacts for group points
+    const handlePawnAsset = async ({ category, name, qty }) => {
+      try {
+        if (isMvuExtraAnalysisRunning(localMvuUpdateLock)) {
+          bridge.notify('warning', 'MVU 正在进行变量解析，请待解析完成后再操作');
+          return false;
+        }
+        const st = ensureState();
+        if (resolveEffectiveImmediate(st) && isWaitingImmediateReply()) {
+          bridge.notify('info', '诸天群友正在神念传音，请稍候...');
+          return false;
+        }
+        const stat = readLiveStatDataCompat(bridge);
+        const heroName = String(unwrapVal(stat?.主角?.姓名) || '我');
+        const artifacts = getStatSectionObject(stat, '器物', false) || {};
+        const bag = getStatBagObject(stat, false) || {};
+
+        let cleanQty = 1;
+        let info = null;
+        if (category === '器物') {
+          if (!name || !(name in artifacts)) {
+            bridge.notify('warning', `器物栏中未找到「${name}」`);
+            return false;
+          }
+          info = clonePlainData(artifacts[name]);
+        } else {
+          const owned = getBagQty(stat, name);
+          cleanQty = Math.floor(Number(qty || 0));
+          if (!Number.isFinite(cleanQty) || cleanQty <= 0 || owned < cleanQty) {
+            bridge.notify('warning', `「${name}」数量不足 ${cleanQty}（当前持有 ${owned}）`);
+            return false;
+          }
+          info = unwrapVal(bag[name]) || {};
+        }
+
+        const gainPoints = estimatePawnValuation(category, name, info, cleanQty);
+        if (gainPoints <= 0) {
+          bridge.notify('warning', '下品灵石典当至少需 10 枚起兑（每 10 枚折 1 积分）');
+          return false;
+        }
+
+        const mutateRes = await mutateStatDataCompat(bridge, (draft) => {
+          if (category === '器物') {
+            const artsObj = getStatSectionObject(draft, '器物', false);
+            if (artsObj) delete artsObj[name];
+          } else {
+            const cur = readBagItemQty(draft, name);
+            writeBagItemQty(draft, name, cur - cleanQty, readBagItemDesc(draft, name));
+          }
+        });
+        if (!mutateRes?.ok) return false;
+
+        const msgId = `pawn_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const itemLabel = category === '器物' ? `器物「${name}」` : `「${name}」×${cleanQty}`;
+        appendMessage({
+          id: msgId,
+          type: 'system',
+          text: `🪙 ${heroName}在群内典当${itemLabel}，经韩天尊压价折算入账 +${gainPoints} 群积分！`,
+        });
+
+        bridge.setWidgetState((prev) => ({
+          ...prev,
+          points: Number(prev?.points || 0) + gainPoints,
+        }));
+
+        recordPendingRefund(
+          {
+            bagDeltas: category === '器物' ? {} : { [name]: cleanQty },
+            restoreArtifacts: category === '器物' ? { [name]: info } : {},
+            messageIdsAdded: [msgId],
+            pointsDelta: -gainPoints,
+          },
+          `典当${itemLabel}，获 +${gainPoints} 群积分`,
+          mutateRes.anchor
+        );
+        recordFloorLedger({
+          anchor: mutateRes.anchor,
+          baseStatBefore: mutateRes.baseStatBefore,
+          afterStat: mutateRes.statData,
+          netBagDeltas: category === '器物' ? {} : { [name]: -cleanQty },
+          removedArtifactNames: category === '器物' ? [name] : [],
+        });
+
+        await dispatchAction({
+          kind: 'pawn-item',
+          category,
+          itemName: name,
+          qty: cleanQty,
+          gainPoints,
+          text: `${heroName}在诸天聊天群典当${itemLabel}换取 ${gainPoints} 群积分（请韩天尊接茬压价砍价吐槽或群友打趣品评）`,
+        });
+        bridge.notify('success', `典当成功！已扣除${itemLabel}，入账 +${gainPoints} 群积分`);
+        refreshAllViews();
+        return true;
+      } catch (err) {
+        bridge.notify('error', `典当换分失败：${err?.message || '未知异常'}`);
+        return false;
+      }
+    };
+
+    // Action: Han Tianzun Little Green Bottle Herb Ripening
+    const handleHerbRipen = async ({ itemSpec, sourceItem }) => {
+      try {
+        if (isMvuExtraAnalysisRunning(localMvuUpdateLock)) {
+          bridge.notify('warning', 'MVU 正在进行变量解析，请待解析完成后再操作');
+          return false;
+        }
+        const st = ensureState();
+        if (Number(st.points || 0) < itemSpec.costPoints) {
+          bridge.notify('warning', `群积分不足 ${itemSpec.costPoints}`);
+          return false;
+        }
+        if (resolveEffectiveImmediate(st) && isWaitingImmediateReply()) {
+          bridge.notify('info', '诸天群友正在神念传音，请稍候...');
+          return false;
+        }
+        const stat = readLiveStatDataCompat(bridge);
+        const heroName = String(unwrapVal(stat?.主角?.姓名) || '我');
+        const hasSource = Boolean(sourceItem && sourceItem !== '__GREEN_LIQUID__');
+        if (hasSource && getBagQty(stat, sourceItem) < 1) {
+          bridge.notify('warning', `储物袋中「${sourceItem}」不足 1`);
+          return false;
+        }
+
+        const sourceDesc = hasSource ? readBagItemDesc(stat, sourceItem) : '';
+        const ripened = hasSource
+          ? buildRipenedHerbResult(sourceItem, sourceDesc)
+          : {
+              nextName: '掌天绿液',
+              nextDesc: '韩天尊自掌天小绿瓶隔空滴下的一滴神秘绿液，可令凡草化灵药、百年灵植一夜蜕变为千年破境主药。',
+            };
+
+        const mutateRes = await mutateStatDataCompat(bridge, (draft) => {
+          if (hasSource) {
+            const curSrc = readBagItemQty(draft, sourceItem);
+            writeBagItemQty(draft, sourceItem, curSrc - 1, readBagItemDesc(draft, sourceItem));
+          }
+          const curDst = readBagItemQty(draft, ripened.nextName);
+          writeBagItemQty(
+            draft,
+            ripened.nextName,
+            curDst + 1,
+            readBagItemDesc(draft, ripened.nextName) || ripened.nextDesc
+          );
+        });
+        if (!mutateRes?.ok) return false;
+
+        const msgId = `ripen_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const summaryTxt = hasSource
+          ? `将「${sourceItem}」隔空催熟为「${ripened.nextName}」`
+          : `赐下一滴「${ripened.nextName}」`;
+        appendMessage({
+          id: msgId,
+          type: 'system',
+          text: `🌿 ${heroName}消耗 ${itemSpec.costPoints} 群积分请韩天尊动用掌天小绿瓶，${summaryTxt}！`,
+        });
+
+        bridge.setWidgetState((prev) => ({
+          ...prev,
+          points: Math.max(0, Number(prev?.points || 0) - itemSpec.costPoints),
+        }));
+
+        const bagDeltas = { [ripened.nextName]: -1 };
+        const netBagDeltas = { [ripened.nextName]: 1 };
+        if (hasSource) {
+          bagDeltas[sourceItem] = (bagDeltas[sourceItem] || 0) + 1;
+          netBagDeltas[sourceItem] = (netBagDeltas[sourceItem] || 0) - 1;
+        }
+        recordPendingRefund(
+          {
+            bagDeltas,
+            messageIdsAdded: [msgId],
+            pointsDelta: itemSpec.costPoints,
+          },
+          `消耗 ${itemSpec.costPoints} 群积分催熟灵药：${summaryTxt}`,
+          mutateRes.anchor
+        );
+        recordFloorLedger({
+          anchor: mutateRes.anchor,
+          baseStatBefore: mutateRes.baseStatBefore,
+          afterStat: mutateRes.statData,
+          netBagDeltas,
+        });
+
+        await dispatchAction({
+          kind: 'redeem-help',
+          helper: '韩天尊',
+          serviceName: itemSpec.name,
+          costPoints: itemSpec.costPoints,
+          text: `${heroName}在诸天聊天群消耗 ${itemSpec.costPoints} 积分请韩天尊以「小绿瓶催熟」${summaryTxt}，请韩天尊在群内叮嘱主角财不外露并稳健使用`,
+        });
+        bridge.notify('success', `小绿瓶催熟完成！已获得「${ripened.nextName}」`);
+        refreshAllViews();
+        return true;
+      } catch (err) {
+        bridge.notify('error', `灵药催熟失败：${err?.message || '未知异常'}`);
+        return false;
+      }
+    };
+
+    // Action: Cross-realm Artifact Imprint Cleansing & Wear Repair
+    const handleArtifactRepair = async ({ itemSpec, targetArtifact }) => {
+      try {
+        if (isMvuExtraAnalysisRunning(localMvuUpdateLock)) {
+          bridge.notify('warning', 'MVU 正在进行变量解析，请待解析完成后再操作');
+          return false;
+        }
+        const st = ensureState();
+        if (Number(st.points || 0) < itemSpec.costPoints) {
+          bridge.notify('warning', `群积分不足 ${itemSpec.costPoints}`);
+          return false;
+        }
+        if (resolveEffectiveImmediate(st) && isWaitingImmediateReply()) {
+          bridge.notify('info', '诸天群友正在神念传音，请稍候...');
+          return false;
+        }
+        const stat = readLiveStatDataCompat(bridge);
+        const heroName = String(unwrapVal(stat?.主角?.姓名) || '我');
+        const artifacts = getStatSectionObject(stat, '器物', false) || {};
+        const hasTarget = Boolean(targetArtifact && targetArtifact !== '__REPAIR_TOKEN__');
+
+        if (hasTarget && !(targetArtifact in artifacts)) {
+          bridge.notify('warning', `器物栏中未找到「${targetArtifact}」`);
+          return false;
+        }
+
+        let beforeObj = null;
+        let repairedObj = null;
+        if (hasTarget) {
+          beforeObj = clonePlainData(artifacts[targetArtifact]);
+          const base = unwrapVal(beforeObj) || {};
+          const rawDesc = String(unwrapVal(base.描述) || `${targetArtifact}。`);
+          const cleansedDesc = rawDesc.includes('抹除原主神识烙印')
+            ? rawDesc
+            : `${rawDesc}（已由跨界器尊隔空抹除原主神识烙印并修复如初）`;
+          repairedObj = {
+            ...clonePlainData(base),
+            损耗度: 0,
+            状态: '完好',
+            描述: cleansedDesc,
+          };
+        }
+
+        const mutateRes = await mutateStatDataCompat(bridge, (draft) => {
+          if (hasTarget && repairedObj) {
+            const artsObj = getStatSectionObject(draft, '器物', true);
+            artsObj[targetArtifact] = clonePlainData(repairedObj);
+          } else {
+            const cur = readBagItemQty(draft, '洗印修复玉符');
+            writeBagItemQty(
+              draft,
+              '洗印修复玉符',
+              cur + 1,
+              readBagItemDesc(draft, '洗印修复玉符') ||
+                '封存跨界器道大能抹印神通的玉符，可消除高阶战利品上的原主神识烙印并修复法宝损耗。'
+            );
+          }
+        });
+        if (!mutateRes?.ok) return false;
+
+        const msgId = `repair_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const summaryTxt = hasTarget
+          ? `抹除「${targetArtifact}」原主神识烙印并将损耗度清零`
+          : '隔空赐下一枚「洗印修复玉符」入袋备用';
+        appendMessage({
+          id: msgId,
+          type: 'system',
+          text: `🔨 ${heroName}消耗 ${itemSpec.costPoints} 群积分请群内器尊出手，${summaryTxt}！`,
+        });
+
+        bridge.setWidgetState((prev) => ({
+          ...prev,
+          points: Math.max(0, Number(prev?.points || 0) - itemSpec.costPoints),
+        }));
+
+        recordPendingRefund(
+          {
+            bagDeltas: hasTarget ? {} : { 洗印修复玉符: -1 },
+            restoreArtifacts: hasTarget && beforeObj ? { [targetArtifact]: beforeObj } : {},
+            messageIdsAdded: [msgId],
+            pointsDelta: itemSpec.costPoints,
+          },
+          `消耗 ${itemSpec.costPoints} 群积分请器尊洗印修复：${summaryTxt}`,
+          mutateRes.anchor
+        );
+        recordFloorLedger({
+          anchor: mutateRes.anchor,
+          baseStatBefore: mutateRes.baseStatBefore,
+          afterStat: mutateRes.statData,
+          netBagDeltas: hasTarget ? {} : { 洗印修复玉符: 1 },
+          updatedArtifacts: hasTarget && repairedObj ? { [targetArtifact]: repairedObj } : {},
+        });
+
+        await dispatchAction({
+          kind: 'redeem-help',
+          helper: itemSpec.helper || '无始大帝',
+          serviceName: itemSpec.name,
+          costPoints: itemSpec.costPoints,
+          text: `${heroName}在诸天聊天群消耗 ${itemSpec.costPoints} 积分触发「跨界器尊·洗印修复」${summaryTxt}，请群内大佬回应并消除原主追踪隐患`,
+        });
+        bridge.notify('success', hasTarget ? `「${targetArtifact}」已洗印并修复如初！` : '已获得「洗印修复玉符」×1');
+        refreshAllViews();
+        return true;
+      } catch (err) {
+        bridge.notify('error', `洗印修复失败：${err?.message || '未知异常'}`);
+        return false;
       }
     };
 
@@ -3878,6 +4363,213 @@ export default {
           }
         });
         containerEl.querySelector('[data-cancel="1"]')?.addEventListener('click', () => onDone());
+        return;
+      }
+
+      if (panelSpec.kind === 'pawn-item') {
+        const pawnChoices = [];
+        for (const sk of STONE_KEYS) {
+          const qtyOwned = getBagQty(stat, sk);
+          if (qtyOwned > 0) {
+            pawnChoices.push({ category: '灵石', name: sk, owned: qtyOwned, info: { 数量: qtyOwned } });
+          }
+        }
+        if (getBagQty(stat, '仙石') > 0 && !pawnChoices.some((x) => x.name === '仙石' || x.name === '仙灵石')) {
+          const qtyOwned = getBagQty(stat, '仙石');
+          pawnChoices.push({ category: '灵石', name: '仙石', owned: qtyOwned, info: { 数量: qtyOwned } });
+        }
+        for (const k of Object.keys(bag).filter((x) => !x.startsWith('$') && !isStoneAssetKey(x))) {
+          const qtyOwned = getBagQty(stat, k);
+          if (qtyOwned > 0) {
+            pawnChoices.push({ category: '储物袋', name: k, owned: qtyOwned, info: unwrapVal(bag[k]) || {} });
+          }
+        }
+        for (const k of Object.keys(artifacts).filter((x) => !x.startsWith('$'))) {
+          pawnChoices.push({ category: '器物', name: k, owned: 1, info: unwrapVal(artifacts[k]) || {} });
+        }
+
+        containerEl.innerHTML = `
+          <div class="dyw-xzcg-modal">
+            <div class="dyw-xzcg-card">
+              <div class="dyw-xzcg-card-title">群内典当 · 以物换分</div>
+              <div class="dyw-xzcg-muted">将多余灵石、妖丹、灵材或闲置器物折算为群积分（韩天尊常驻压价，重 Roll 自动回滚退还）。</div>
+            </div>
+            <div class="dyw-xzcg-field">
+              <span class="dyw-xzcg-label">选择要典当的随身资产</span>
+              <select class="dyw-xzcg-select" data-f="choice">
+                ${
+                  pawnChoices.length > 0
+                    ? pawnChoices
+                        .map(
+                          (c, idx) =>
+                            `<option value="${idx}">[${esc(c.category)}] ${esc(c.name)}（持有 ${c.owned}${c.category === '器物' ? ` · ${esc(String(unwrapVal(c.info?.等级) || '器物'))}` : ''}）</option>`
+                        )
+                        .join('')
+                    : '<option value="-1">当前无可典当的灵石、灵物或器物</option>'
+                }
+              </select>
+            </div>
+            <div class="dyw-xzcg-field">
+              <span class="dyw-xzcg-label">典当数量</span>
+              <input type="number" min="1" value="1" class="dyw-xzcg-field-input" data-f="qty" ${pawnChoices.length === 0 ? 'disabled' : ''} />
+            </div>
+            <div class="dyw-xzcg-card" data-pawn-preview="1">
+              <div class="dyw-xzcg-muted">请选择物品查看估价</div>
+            </div>
+            <div class="dyw-xzcg-btn-row">
+              <button type="button" class="dyw-xzcg-btn is-gold" data-submit="1" ${pawnChoices.length === 0 ? 'disabled' : ''}>确认典当换分</button>
+              <button type="button" class="dyw-xzcg-btn" data-cancel="1">返回</button>
+            </div>
+          </div>
+        `;
+
+        const choiceSel = containerEl.querySelector('[data-f="choice"]');
+        const qtyInput = containerEl.querySelector('[data-f="qty"]');
+        const previewEl = containerEl.querySelector('[data-pawn-preview="1"]');
+        const submitBtn = containerEl.querySelector('[data-submit="1"]');
+
+        const syncPawnPreview = (resetDefaultQty = false) => {
+          const idx = Number(choiceSel?.value ?? -1);
+          const pick = pawnChoices[idx];
+          if (!pick) {
+            if (previewEl) previewEl.innerHTML = '<div class="dyw-xzcg-muted">当前暂无可典当资产。</div>';
+            if (submitBtn) submitBtn.disabled = true;
+            return;
+          }
+          if (qtyInput) {
+            qtyInput.max = String(pick.owned);
+            if (pick.category === '器物') {
+              qtyInput.value = '1';
+              qtyInput.disabled = true;
+            } else {
+              qtyInput.disabled = false;
+              if (resetDefaultQty) {
+                qtyInput.value = pick.name === '下品灵石' ? String(Math.min(pick.owned, 10)) : '1';
+              } else {
+                const curV = Math.max(1, Math.min(pick.owned, Math.floor(Number(qtyInput.value || 1))));
+                qtyInput.value = String(curV);
+              }
+            }
+          }
+          const curQty = pick.category === '器物' ? 1 : Math.max(1, Math.min(pick.owned, Math.floor(Number(qtyInput?.value || 1))));
+          const pts = estimatePawnValuation(pick.category, pick.name, pick.info, curQty);
+          const quote = getHanHaggleQuote(pick.category, pick.name, pts);
+          if (previewEl) {
+            previewEl.innerHTML = `
+              <div class="dyw-xzcg-card-head">
+                <span class="dyw-xzcg-card-title">预计折算：+${pts} 群积分</span>
+                <span class="dyw-xzcg-points-tag">${esc(pick.category)}</span>
+              </div>
+              <div class="dyw-xzcg-muted">${esc(quote)}</div>
+            `;
+          }
+          if (submitBtn) submitBtn.disabled = pts <= 0;
+        };
+
+        syncPawnPreview(true);
+        choiceSel?.addEventListener('change', () => syncPawnPreview(true));
+        qtyInput?.addEventListener('input', () => syncPawnPreview(false));
+        isolateFormControls(containerEl);
+        containerEl.querySelector('[data-cancel="1"]')?.addEventListener('click', () => onDone());
+        submitBtn?.addEventListener('click', async () => {
+          const idx = Number(choiceSel?.value ?? -1);
+          const pick = pawnChoices[idx];
+          if (!pick) return;
+          const curQty = pick.category === '器物' ? 1 : Math.max(1, Math.min(pick.owned, Math.floor(Number(qtyInput?.value || 1))));
+          const ok = await handlePawnAsset({ category: pick.category, name: pick.name, qty: curQty });
+          if (ok) onDone();
+        });
+        return;
+      }
+
+      if (panelSpec.kind === 'herb-ripen') {
+        const itemSpec = POINTS_SHOP.find((x) => x.id === panelSpec.data?.itemSpecId) || POINTS_SHOP.find((x) => x.id === 'pts_help_han_ripen');
+        const herbCandidates = Object.keys(bag)
+          .filter((k) => !k.startsWith('$') && !isStoneAssetKey(k) && getBagQty(stat, k) > 0)
+          .sort((a, b) => {
+            const isHerbA = /草|药|果|莲|参|芝|花|露|藤|叶|木|灵植/.test(a) ? 0 : 1;
+            const isHerbB = /草|药|果|莲|参|芝|花|露|藤|叶|木|灵植/.test(b) ? 0 : 1;
+            return isHerbA - isHerbB;
+          });
+
+        containerEl.innerHTML = `
+          <div class="dyw-xzcg-modal">
+            <div class="dyw-xzcg-card">
+              <div class="dyw-xzcg-card-head">
+                <span class="dyw-xzcg-card-title">韩天尊·小绿瓶催熟</span>
+                <span class="dyw-xzcg-points-tag">消耗 ${itemSpec.costPoints} 积分</span>
+              </div>
+              <div class="dyw-xzcg-muted">选定储物袋灵药由韩天尊隔空滴绿液催熟（百年→千年→万年→十万年）；也可直接领取一滴「掌天绿液」备用。</div>
+            </div>
+            <div class="dyw-xzcg-field">
+              <span class="dyw-xzcg-label">选择要催熟的灵药/灵物</span>
+              <select class="dyw-xzcg-select" data-f="herb">
+                ${herbCandidates
+                  .map((k) => {
+                    const preview = buildRipenedHerbResult(k, readBagItemDesc(stat, k));
+                    return `<option value="${esc(k)}">${esc(k)}（持有 ${getBagQty(stat, k)}） → ${esc(preview.nextName)}</option>`;
+                  })
+                  .join('')}
+                <option value="__GREEN_LIQUID__">暂不选灵药 · 隔空赐一滴「掌天绿液」入袋</option>
+              </select>
+            </div>
+            <div class="dyw-xzcg-btn-row">
+              <button type="button" class="dyw-xzcg-btn is-gold" data-submit="1">扣除 ${itemSpec.costPoints} 积分催熟</button>
+              <button type="button" class="dyw-xzcg-btn" data-cancel="1">返回</button>
+            </div>
+          </div>
+        `;
+        isolateFormControls(containerEl);
+        containerEl.querySelector('[data-cancel="1"]')?.addEventListener('click', () => onDone());
+        containerEl.querySelector('[data-submit="1"]')?.addEventListener('click', async () => {
+          const sourceItem = containerEl.querySelector('[data-f="herb"]')?.value || '__GREEN_LIQUID__';
+          const ok = await handleHerbRipen({ itemSpec, sourceItem });
+          if (ok) onDone();
+        });
+        return;
+      }
+
+      if (panelSpec.kind === 'artifact-repair') {
+        const itemSpec = POINTS_SHOP.find((x) => x.id === panelSpec.data?.itemSpecId) || POINTS_SHOP.find((x) => x.id === 'pts_help_wash_repair');
+        const artifactNames = Object.keys(artifacts).filter((k) => !k.startsWith('$'));
+
+        containerEl.innerHTML = `
+          <div class="dyw-xzcg-modal">
+            <div class="dyw-xzcg-card">
+              <div class="dyw-xzcg-card-head">
+                <span class="dyw-xzcg-card-title">跨界器尊·洗印修复</span>
+                <span class="dyw-xzcg-points-tag">消耗 ${itemSpec.costPoints} 积分</span>
+              </div>
+              <div class="dyw-xzcg-muted">抹除战利品法宝上的原主神识烙印，并将器物损耗度清零、状态恢复「完好」。</div>
+            </div>
+            <div class="dyw-xzcg-field">
+              <span class="dyw-xzcg-label">选择要洗印修复的器物</span>
+              <select class="dyw-xzcg-select" data-f="artifact">
+                ${artifactNames
+                  .map((k) => {
+                    const obj = unwrapVal(artifacts[k]) || {};
+                    const wear = Number(unwrapVal(obj.损耗度) || 0);
+                    const stateTxt = String(unwrapVal(obj.状态) || '完好');
+                    const gradeTxt = String(unwrapVal(obj.等级) || '器物');
+                    return `<option value="${esc(k)}">${esc(k)}（${esc(gradeTxt)} · 损耗${wear} · ${esc(stateTxt)}）</option>`;
+                  })
+                  .join('')}
+                <option value="__REPAIR_TOKEN__">暂不选器物 · 换取「洗印修复玉符」×1 备用</option>
+              </select>
+            </div>
+            <div class="dyw-xzcg-btn-row">
+              <button type="button" class="dyw-xzcg-btn is-gold" data-submit="1">扣除 ${itemSpec.costPoints} 积分洗印修复</button>
+              <button type="button" class="dyw-xzcg-btn" data-cancel="1">返回</button>
+            </div>
+          </div>
+        `;
+        isolateFormControls(containerEl);
+        containerEl.querySelector('[data-cancel="1"]')?.addEventListener('click', () => onDone());
+        containerEl.querySelector('[data-submit="1"]')?.addEventListener('click', async () => {
+          const targetArtifact = containerEl.querySelector('[data-f="artifact"]')?.value || '__REPAIR_TOKEN__';
+          const ok = await handleArtifactRepair({ itemSpec, targetArtifact });
+          if (ok) onDone();
+        });
       }
     };
 
@@ -3896,6 +4588,9 @@ export default {
         'packet-detail': '瑶池红包 · 手气明细榜',
         'treasure-detail': '鉴宝灵卡 · 详情与易物',
         'member-card': '群友道号名片',
+        'pawn-item': '群内典当 · 以物换分',
+        'herb-ripen': '韩天尊 · 小绿瓶催熟',
+        'artifact-repair': '跨界器尊 · 洗印修复',
       };
       bridge.openSubModal({
         title: titles[kind] || '诸天聊天群详情',
@@ -3995,6 +4690,7 @@ export default {
                 <button type="button" class="dyw-xzcg-btn ${signed ? '' : 'is-gold'}" data-act="signin" ${signed ? 'disabled' : ''}>
                   ${signed ? '本时辰已签到' : '立即签到领灵石'}
                 </button>
+                <button type="button" class="dyw-xzcg-btn is-jade" data-act="pawn-item">🪙 典当换分</button>
               </div>
             </div>
             <div class="dyw-xzcg-shop-filters" role="tablist" aria-label="积分阁分类筛选">
@@ -4054,7 +4750,7 @@ export default {
             <div class="dyw-xzcg-card">
               <div class="dyw-xzcg-card-head">
                 <span class="dyw-xzcg-card-title">诸天聊天群名录（共 ${Number(st.memberCount || 128)} 人）</span>
-                <span class="dyw-xzcg-muted">含当前在场道侣与人物</span>
+                <span class="dyw-xzcg-muted">跨界诸天群友名录</span>
               </div>
             </div>
             ${members
@@ -4250,6 +4946,7 @@ export default {
           <div class="dyw-xzcg-tool-group">
             <button type="button" class="dyw-xzcg-tool-btn" data-act="send-packet">发红包</button>
             <button type="button" class="dyw-xzcg-tool-btn" data-act="show-treasure">晒宝</button>
+            <button type="button" class="dyw-xzcg-tool-btn" data-act="pawn-item">典当</button>
           </div>
           <button type="button" role="switch" aria-checked="${effectiveImmediate ? 'true' : 'false'}" class="dyw-xzcg-switch-btn ${effectiveImmediate ? 'is-on' : ''}" data-act="toggle-immediate">
             <span class="dyw-xzcg-switch-track"><span class="dyw-xzcg-switch-knob"></span></span>
@@ -4365,6 +5062,12 @@ export default {
       scopeEl.querySelectorAll('[data-act="show-treasure"]').forEach((btn) => {
         btn.addEventListener('click', () => {
           openDetailOrDrawer('show-treasure');
+        });
+      });
+
+      scopeEl.querySelectorAll('[data-act="pawn-item"]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          openDetailOrDrawer('pawn-item');
         });
       });
 
@@ -4719,7 +5422,11 @@ export default {
     const syncHostBridgeFromPersistedStat = async (persistedStat, ledger) => {
       if (!persistedStat || !ledger || typeof bridge?.mutateStatData !== 'function') return;
       const bagKeys = new Set(Object.keys(ledger.netBagDeltas || {}));
-      const artifactKeys = new Set(Object.keys(ledger.grantedArtifacts || {}));
+      const artifactKeys = new Set([
+        ...Object.keys(ledger.grantedArtifacts || {}),
+        ...Object.keys(ledger.updatedArtifacts || {}),
+        ...(Array.isArray(ledger.removedArtifactNames) ? ledger.removedArtifactNames : []),
+      ]);
       const artKeys = new Set(Object.keys(ledger.grantedArts || {}));
       if (bagKeys.size === 0 && artifactKeys.size === 0 && artKeys.size === 0) return;
       try {
@@ -4828,7 +5535,11 @@ export default {
                     chatMvu.stat_data,
                     nextMvu.stat_data,
                     new Set(Object.keys(ledger.netBagDeltas || {})),
-                    new Set(Object.keys(ledger.grantedArtifacts || {})),
+                    new Set([
+                      ...Object.keys(ledger.grantedArtifacts || {}),
+                      ...Object.keys(ledger.updatedArtifacts || {}),
+                      ...(Array.isArray(ledger.removedArtifactNames) ? ledger.removedArtifactNames : []),
+                    ]),
                     new Set(Object.keys(ledger.grantedArts || {}))
                   );
                 }
@@ -5194,16 +5905,17 @@ export default {
     template: [
       '【真·诸天聊天群 · 《道渊 v5.7》原味跨界水群与积分支援法则】',
       '原卡气运定位：「加入跨界聊天群，与荒天帝、叶天帝等大佬吹牛打屁，偶尔抢个红包就是逆天造化」。',
-      '1. 诸天跨界大佬名录与随机轮换铁律（每轮务必从诸天不同纪元、位面的群友中随机轮换 1~3 位不同人物接梗发言，严禁每轮只由固定两人复读！亦可让诸天其他知名散修/剑仙或主角在场道侣偶尔冒泡插话）：',
+      '1. 诸天跨界大佬名录与随机轮换铁律（每轮务必从诸天不同纪元、位面的群友中随机轮换 1~3 位不同人物接梗发言，严禁每轮只由固定两人复读！严禁让本界在场道侣或未入群NPC混入诸天群发言，严禁生硬客服腔）：',
       '   - 荒天帝（仙帝·九天十地）：独断万古却爱在群里吹牛聊烤凶兽、喝兽奶，兴起时随手发出的雷劫液、护身剑意或宝术残片皆为逆天造化。',
       '   - 叶天帝（天帝·遮天宇宙）：镇压世间一切敌却最爱与荒天帝、黑皇互怼打屁，随手丢出的悟道古茶叶、源石或隔空传道指点皆能让下界修士破境。',
-      '   - 狠人大帝（女帝·荒古禁地）：风华绝代、惜字如金，常潜水观望，唯见奇珍剑胎或执念因果时方才现身一语定乾坤。',
-      '   - 无始大帝（大帝·紫山道统）：背对众生的高冷大佬，偶在群里晒无始道纹、帮后辈遮掩天机顺带吐槽大黑狗惹祸，反差感十足。',
-      '   - 韩天尊（道祖·凡人界）：谨慎稳健、逢红包必秒抢、逢宝必砍价的跨界老怪，常传授“打不过就跑、灵药先催熟”的保命真经与跑路锦囊。',
+      '   - 狠人大帝（女帝·荒古禁地）：风华绝代、惜字如金，常潜水观望，唯见奇珍剑胎、特殊体质遮掩或执念因果时方才现身一语定乾坤。',
+      '   - 无始大帝（大帝·紫山道统）：背对众生的高冷大佬，偶在群里晒无始道纹、帮后辈遮掩天机或洗印修宝，顺带吐槽大黑狗惹祸，反差感十足。',
+      '   - 韩天尊（道祖·凡人界）：谨慎稳健、逢红包必秒抢、逢宝必砍价的跨界老怪，常传授“打不过就跑、灵药先催熟”的保命真经与跑路锦囊，也爱在群内典当收货时疯狂压价吐槽。',
       '   - 九天玄女（真仙·瑶池仙宫）：温雅大度，偶尔发瑶池灵石红包或赐下瑶池疗伤甘露提携后辈。',
-      '   - 若主角道侣在场或被提及，也可顺势打趣、护短或吃醋；严禁生硬客服腔。',
-      '2. 红包、晒宝与跨界悬赏规则：群友兴起时可回发 `incomingPacket`（支持 `下品灵石/中品灵石/上品灵石/极品灵石/仙灵石` 及 `bonusItem/bonusQty`，可含《道渊 v5.7》破境丹药如筑基丹/凝金丹/化婴丹/相生神游丹等）、`incomingTreasure`（法器/法宝/古宝/通天灵宝/功法/丹药）或响应悬赏征集返回 `newBounties`（1~3条）。',
-      '3. 积分阁「大佬帮助」响应铁律：若本轮主角动作包含 `兑换「...」` 的跨界求助（如请荒天帝剑意护身、叶天帝隔空传道、韩天尊跑路妙计、无始大帝遮掩天机、九天玄女疗伤甘露、天机情报或大帝虚影威慑），对应大佬务必在群内亲自霸气/风趣回应，并在主线剧情中切实兑现支援效果（同时严守《道渊 v5.7》天道境界法则）。',
+      '2. 红包、晒宝与跨界悬赏规则：群友兴起时可回发 `incomingPacket`（支持 `下品灵石/中品灵石/上品灵石/极品灵石/仙灵石` 及 `bonusItem/bonusQty`，可含《道渊 v5.7》破境丹药如筑基丹/凝金丹/化婴丹/相生神游丹/虚合破元丹/天罡合体丹/虚灵丹/渡劫仙丹等）、`incomingTreasure`（法器/法宝/古宝/通天灵宝/功法/丹药）或响应悬赏征集返回 `newBounties`（1~3条）。',
+      '3. 积分阁「大佬帮助」与「群内典当」响应铁律：',
+      '   - 若本轮主角动作包含兑换「韩天尊·小绿瓶催熟」「跨界器尊·洗印修复」「渡劫/心魔护道阵」「狠人大帝·一念掩体」「荒天帝·一缕剑意护身」「叶天帝·隔空传道」「无始大帝·天机遮掩」「九天玄女·瑶池疗伤甘露」「天机情报」或「大帝虚影威慑」，对应大佬务必在群内亲自霸气/风趣回应，并在主线剧情中切实兑现支援效果（同时严守《道渊 v5.7》天道境界法则）。',
+      '   - 若本轮主角在群内「典当换分」（`pawn-item`），韩天尊或相关大佬务必借机压价砍价、嫌弃品相或调侃打趣一番。',
       '',
       '【当前群聊上下文】',
       '{{widget_context}}',
@@ -5223,9 +5935,6 @@ export default {
       const heroRealm = String(unwrapMvuVal(stat?.主角?.境界) || '未知境界');
       const worldTime = String(unwrapMvuVal(stat?.世界?.当前时间) || '未知历法');
 
-      const companionNames = Object.keys(unwrapMvuVal(stat?.道侣) || {})
-        .filter((k) => k && !k.startsWith('$'))
-        .slice(0, 6);
       const rosterSummary = [
         '荒天帝(仙帝)',
         '叶天帝(天帝)',
@@ -5233,7 +5942,6 @@ export default {
         '无始大帝(大帝)',
         '韩天尊(道祖)',
         '九天玄女(真仙)',
-        ...companionNames.map((n) => `${n}(道侣)`),
       ].join('、');
 
       const rawMsgs = Array.isArray(st.messages)
@@ -5270,7 +5978,7 @@ export default {
       const points = Number.isFinite(Number(st.points)) ? Number(st.points) : realHost ? 0 : 80;
       return [
         `主角：${heroName}（${heroRealm}） · 当前历法：${worldTime} · 群积分：${points}`,
-        `跨界诸天大佬与在场道侣：${rosterSummary}`,
+        `跨界诸天群友：${rosterSummary}`,
         `近期群聊（最近6条${liveMsgs ? '' : realHost || st.initialized ? '·初入群' : '·初始群幕'}）：${recentSummary}`,
       ].join('\n');
     },
@@ -5287,9 +5995,6 @@ export default {
       const heroName = String(unwrapMvuVal(stat?.主角?.姓名) || '主角');
       const heroRealm = String(unwrapMvuVal(stat?.主角?.境界) || '未知境界');
 
-      const companionNames = Object.keys(unwrapMvuVal(stat?.道侣) || {})
-        .filter((k) => k && !k.startsWith('$'))
-        .slice(0, 6);
       const rosterSummary = [
         '荒天帝(仙帝)',
         '叶天帝(天帝)',
@@ -5297,7 +6002,6 @@ export default {
         '无始大帝(大帝)',
         '韩天尊(道祖)',
         '九天玄女(真仙)',
-        ...companionNames.map((n) => `${n}(道侣)`),
       ].join('、');
 
       const msgs = Array.isArray(st.messages)
@@ -5328,7 +6032,7 @@ export default {
 
       return [
         `本轮主角「${heroName}」（${heroRealm}）在「真·诸天聊天群」触发互动。`,
-        `跨界大佬与在场道侣：${rosterSummary}（请随机轮换不同纪元大佬吹牛接梗，勿固定同一两人复读）。`,
+        `跨界诸天群友：${rosterSummary}（请随机轮换不同纪元大佬吹牛接梗，勿固定同一两人复读；严禁本界道侣或未入群NPC发言；若涉及典当请韩天尊压价吐槽，若涉及大佬帮助请对应大佬回应并在主线兑现）。`,
         `近期群聊（最近6条）：${recentSummary}。`,
         `本轮主角动作：${pendingSummary}。`,
         '请在 <MysticEyeData> 的 l2Widgets["xiuzhen-chat-group"] 返回：{ "replies": [{ "sender": "大佬道号", "rank": "境界", "text": "鲜活吹水回复" }], "packetClaims": [{ "packetId": "可选", "name": "抢包群友", "detail": "抢得数额" }], "incomingPacket": { "sender": "发包大佬", "rank": "境界", "title": "造化红包标题", "stone": "下品灵石", "qty": 120, "bonusItem": "可选逆天造化灵物", "bonusQty": 1 }, "incomingTreasure": { "sender": "晒宝大佬", "rank": "境界", "itemName": "宝物名", "itemKind": "器物|功法|丹药|灵物", "grade": "品阶", "costStone": "上品灵石", "costQty": 2, "desc": "简述" }, "newBounties": [{ "publisher": "发布大佬", "rank": "境界", "title": "悬赏标题", "costItem": "需交付物品", "costQty": 1, "rewardKind": "器物|功法|丹药|灵物|灵石", "rewardName": "奖励名", "rewardQty": 1, "rewardDesc": "说明" }] }。',
@@ -5793,6 +6497,7 @@ export default {
       // Immediately consume & delete all matching >= targetFloor snapshots BEFORE mutating stat_data so re-entrant calls cannot double-refund
       const aggBagDeltas = {};
       const removeArtifacts = new Set();
+      const restoreArtifacts = {};
       const removeArts = new Set();
       const removeMsgIds = new Set();
       const reopenPktIds = new Set();
@@ -5814,6 +6519,13 @@ export default {
         }
         for (const a of Array.isArray(rec.removedArtifacts) ? rec.removedArtifacts : []) {
           removeArtifacts.add(a);
+        }
+        if (rec.restoreArtifacts && typeof rec.restoreArtifacts === 'object') {
+          for (const [aName, aObj] of Object.entries(rec.restoreArtifacts)) {
+            if (aName && aObj && !(aName in restoreArtifacts)) {
+              restoreArtifacts[aName] = clonePlainData(aObj);
+            }
+          }
         }
         for (const g of Array.isArray(rec.removedArts) ? rec.removedArts : []) {
           removeArts.add(g);
@@ -5909,8 +6621,12 @@ export default {
         };
       });
 
+      const hasRestoreArtifacts = Object.keys(restoreArtifacts).length > 0;
       const hasStatChanges =
-        Object.keys(aggBagDeltas).length > 0 || removeArtifacts.size > 0 || removeArts.size > 0;
+        Object.keys(aggBagDeltas).length > 0 ||
+        removeArtifacts.size > 0 ||
+        hasRestoreArtifacts ||
+        removeArts.size > 0;
       if (hasStatChanges) {
         void mutateStatDataCompat(bridge, (draft) => {
           for (const [key, delta] of Object.entries(aggBagDeltas)) {
@@ -5918,10 +6634,13 @@ export default {
             const nextQty = cur + Number(delta);
             writeBagItemQty(draft, key, nextQty, readBagItemDesc(draft, key) || `${key}（回滚退还）`);
           }
-          const arts = getStatSectionObject(draft, '器物', false);
+          const arts = getStatSectionObject(draft, '器物', hasRestoreArtifacts);
           if (arts) {
             for (const name of removeArtifacts) {
               delete arts[name];
+            }
+            for (const [name, obj] of Object.entries(restoreArtifacts)) {
+              arts[name] = clonePlainData(obj);
             }
           }
           const gongfa = getStatSectionObject(draft, '功法', false);
