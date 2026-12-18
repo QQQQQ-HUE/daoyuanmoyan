@@ -4097,6 +4097,10 @@ export default {
             损耗度: 0,
             状态: '完好',
             描述: cleansedDesc,
+            ...('durability' in base ? { durability: 100 } : {}),
+            ...('state' in base ? { state: 'normal' } : {}),
+            ...('owner_brand' in base ? { owner_brand: '已炼化' } : {}),
+            ...('原主烙印' in base ? { 原主烙印: '已炼化' } : {}),
           };
         }
 

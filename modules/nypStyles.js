@@ -1389,8 +1389,22 @@ export function buildNypShadowCss(themeKey, opts = {}) {
   .nyp-equip-toggle-btn.is-equipped { border-color: rgba(226,194,133,0.42); background: rgba(226,194,133,0.14); color: #E2C285; }
   .nyp-equip-toggle-btn.is-equipped:hover:not(:disabled) { background: rgba(226,194,133,0.24); }
   .nyp-equip-toggle-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .nyp-equip-row-meta { font-size: 11px; color: #9EB5B0; }
+  .nyp-equip-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; color: #9EB5B0; }
   .nyp-equip-row-desc { font-size: 11.5px; color: #CBD6D3; line-height: 1.42; overflow-wrap: anywhere; }
+  .nyp-equip-cat-tag { display: inline-flex; align-items: center; padding: 0 5px; border-radius: 3px; font-size: 10.5px; font-weight: 600; background: rgba(90,210,186,0.12); border: 1px solid rgba(90,210,186,0.28); color: #8AECE0; }
+  .nyp-equip-meta-chip { display: inline-flex; align-items: center; padding: 0 5px; border-radius: 3px; font-size: 10.5px; background: rgba(255,255,255,0.04); border: 1px solid rgba(226,194,133,0.16); color: #B9C7C3; }
+  .nyp-equip-state-pill { display: inline-flex; align-items: center; padding: 1px 5px; border-radius: 4px; font-size: 10.5px; font-weight: 600; border: 1px solid rgba(90,210,186,0.3); color: #7EE3D1; background: rgba(90,210,186,0.1); }
+  .nyp-equip-state-pill.is-damaged { border-color: rgba(232,131,120,0.45); color: #F4A39A; background: rgba(232,131,120,0.12); }
+  .nyp-equip-state-pill.is-sealed { border-color: rgba(178,157,242,0.45); color: #D5C8FA; background: rgba(178,157,242,0.12); }
+  .nyp-equip-state-pill.is-brand-warn { border-color: rgba(242,186,134,0.62); color: #FBD39C; background: rgba(180,68,36,0.28); }
+  .nyp-equip-dc-pill.is-trump { border-color: rgba(242,186,134,0.5); color: #F8D89A; background: rgba(180,90,32,0.22); }
+  .nyp-equip-dura-bar { width: 100%; height: 3px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 1px; }
+  .nyp-equip-dura-fill { display: block; height: 100%; border-radius: 999px; transition: width 0.2s ease; }
+  .nyp-equip-quirk { font-size: 11px; color: #E2C285; line-height: 1.38; opacity: 0.92; overflow-wrap: anywhere; }
+  .nyp-equip-slot-empty { padding: 5px 8px; border-radius: 6px; border: 1px dashed rgba(226,194,133,0.2); background: rgba(8,18,16,0.42); font-size: 11px; color: #7C928D; }
+  .nyp-equip-trigger-btn { padding: 2px 8px; border-radius: 5px; border: 1px solid rgba(242,186,134,0.6); background: linear-gradient(180deg, rgba(168,52,32,0.52) 0%, rgba(114,24,18,0.48) 100%); color: #FDE9C9; font-size: 11px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+  .nyp-equip-trigger-btn:hover:not(:disabled) { filter: brightness(1.12); }
+  .nyp-equip-reserve { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 8px; background: rgba(8,18,16,0.56); border: 1px dashed rgba(226,194,133,0.22); min-width: 0; }
   .nyp-equip-empty { padding: 8px 10px; border-radius: 7px; border: 1px dashed rgba(226,194,133,0.22); color: #9EB5B0; font-size: 12px; text-align: center; }
   .nyp-empty-pane { padding: 18px 14px; text-align: center; color: #9EB5B0; font-size: 12.5px; }
 

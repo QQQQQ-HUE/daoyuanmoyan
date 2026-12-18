@@ -317,8 +317,10 @@ export function renderUserAstrolabeInstrument(opts, esc = escapeNypHtml) {
   const spiritRootBonus = Number.isFinite(hd?.spiritRootBonus) ? hd.spiritRootBonus : 0;
   const normalExternalBonus = Number.isFinite(hd?.normalExternalBonus) ? hd.normalExternalBonus : 0;
   const mainArtifactBonus = Number.isFinite(hd?.mainArtifactBonus) ? hd.mainArtifactBonus : 0;
+  const armorDcBonus = Number.isFinite(hd?.armorDcBonus) ? hd.armorDcBonus : 0;
   const auxExternalBonus = Number.isFinite(hd?.auxExternalBonus) ? hd.auxExternalBonus : 0;
   const equipmentDcBonus = Number.isFinite(hd?.equipmentDcBonus) ? hd.equipmentDcBonus : 0;
+  const activeTrumpCount = Number.isFinite(hd?.activeTrumpCount) ? hd.activeTrumpCount : 0;
   const fortuneSlotBonus = Number.isFinite(hd?.fortuneSlotBonus)
     ? hd.fortuneSlotBonus
     : (Number(opts.fortuneSlotBonus) || 0);
@@ -334,7 +336,7 @@ export function renderUserAstrolabeInstrument(opts, esc = escapeNypHtml) {
   const canCrossRealmDesperate = Boolean(hd?.canCrossRealmDesperate ?? hd?.burstRef?.canDesperateCrossRealm);
 
   const powerNorm = Math.min(1, Math.max(0.24, (maxCapEffectiveDc + 8) / 115));
-  const slotRatio = ((Math.min(10, normalExternalBonus) / 10) * 0.5 + (fortuneSlotBonus > 0 ? 0.5 : 0));
+  const slotRatio = ((Math.min(20, normalExternalBonus) / 20) * 0.5 + (fortuneSlotBonus > 0 ? 0.5 : 0));
   const slotNorm = Math.min(1, Math.max(0.24, 0.24 + slotRatio * 0.72));
   const cultNorm = Math.min(1, Math.max(0.22, (Math.max(0, opts.cultivationPct || 0) + Math.max(0, opts.activeCount || 0) * 8) / 160));
   const antiNorm = opts.ignoreSuppression ? 0.96 : (opts.crossRealmDelta || 0) > 0 ? Math.min(0.88, Math.max(0.32, (opts.crossRealmDelta || 0) / 60)) : 0.28;
@@ -348,7 +350,7 @@ export function renderUserAstrolabeInstrument(opts, esc = escapeNypHtml) {
   const leftX = +(cx - antiNorm * rMax).toFixed(1);
 
   const powerStr = `战力 DC:${normalEffectiveDc}`;
-  const slotStr = `槽位 ${normalExternalBonus}/10${fortuneSlotBonus > 0 ? '·+15' : ''}`;
+  const slotStr = `槽位 ${normalExternalBonus}/20${fortuneSlotBonus > 0 ? '·+15' : ''}`;
   const cultStr = `修炼+${Math.max(0, Math.round(opts.cultivationPct || 0))}%`;
   const antiLabel = opts.ignoreSuppression
     ? '视界无视'
@@ -365,15 +367,16 @@ export function renderUserAstrolabeInstrument(opts, esc = escapeNypHtml) {
     `<span class="nyp-hd-fop">+</span>`,
     `<span class="nyp-hd-fpart"><em>灵根</em><b>${spiritRootBonus}</b></span>`,
     `<span class="nyp-hd-fop">+</span>`,
-    `<span class="nyp-hd-fpart" title="主战器物最高 +${mainArtifactBonus} / 辅助防具 +${auxExternalBonus}（含已装备器物合计 +${equipmentDcBonus}）"><em>装备</em><b>+${equipmentDcBonus}</b></span>`,
+    `<span class="nyp-hd-fpart" title="本命主战 +${mainArtifactBonus} / 法衣护体 +${armorDcBonus} / 辅助饰品+辅物 +${auxExternalBonus}（已装备器物合计 +${equipmentDcBonus}）"><em>装备</em><b>+${equipmentDcBonus}</b></span>`,
     `<span class="nyp-hd-fop">+</span>`,
-    `<span class="nyp-hd-fpart" title="含防具、辅具、体质血脉与灵宠，上限 +5"><em>辅物</em><b>${auxExternalBonus}/5</b></span>`,
+    `<span class="nyp-hd-fpart" title="辅助饰品、体质血脉与灵宠，上限 +5"><em>辅物</em><b>${auxExternalBonus}/5</b></span>`,
     `<span class="nyp-hd-fop">+</span>`,
     `<span class="nyp-hd-fpart is-slot"><em>气运槽</em><b>+${fortuneSlotBonus}</b></span>`,
   ].join('');
 
   const burstNotes = [
     `燃40精血+3（与燃血拼命互斥${canBloodBurn ? ' · 可燃' : ''}）`,
+    activeTrumpCount > 0 ? `战略底牌 ×${activeTrumpCount}` : '战略底牌：未装',
     hasCrossRealmArtifact
       ? `越阶外物：守D100+20 / 燃80血60精血攻+15免反震${canCrossRealmDesperate ? '（达标）' : '（血/精血未达）'}`
       : '越阶外物：未持',
@@ -427,18 +430,45 @@ export function renderUserAstrolabeInstrument(opts, esc = escapeNypHtml) {
 
 export function renderUserEquipmentCabin(heavenlyDao, openState = true, esc = escapeNypHtml) {
   const hd = heavenlyDao || {};
-  const slots = hd.equipmentSlots || { weapon: [], armor: [], auxiliary: [], utility: [] };
-  const allItems = Array.isArray(hd.equipmentItems) ? hd.equipmentItems : [];
-  const equippedCount = allItems.filter((it) => it.equipped).length;
+  const slots = hd.equippedSlots || hd.equipmentSlots || { main: [], armor: [], accessory: [], trump: [] };
+  const reserveItems = Array.isArray(hd.reserveItems) ? hd.reserveItems : [];
+  const equippedSlotCount = Number.isFinite(hd.equippedSlotCount) ? hd.equippedSlotCount : 0;
+  const totalSlotCapacity = Number.isFinite(hd.totalSlotCapacity) ? hd.totalSlotCapacity : 7;
   const equipmentDcBonus = Number.isFinite(hd.equipmentDcBonus) ? hd.equipmentDcBonus : 0;
   const mainArtifactBonus = Number.isFinite(hd.mainArtifactBonus) ? hd.mainArtifactBonus : 0;
+  const armorDcBonus = Number.isFinite(hd.armorDcBonus) ? hd.armorDcBonus : 0;
+  const visibleAuraSummary = String(hd.visibleAuraSummary || '寻常');
   const isMortal = Boolean(hd.isMortal);
 
   const slotDefs = [
-    { key: 'weapon', title: '主战装备', rule: '取最高（下+1/中+2/上+3/极+5）' },
-    { key: 'armor', title: '护身防具', rule: '取最高护具（下中+1 / 上极+2）' },
-    { key: 'auxiliary', title: '辅助器物', rule: '阵盘/器鼎等计入辅物（上限+5）' },
-    { key: 'utility', title: '储物遁行', rule: '灵宝级及以上额外 +1' },
+    {
+      key: 'main',
+      zone: '本命/丹田',
+      title: '本命主战位',
+      capacity: 2,
+      emptyText: '空置主战槽 · 飞剑 / 法宝 / 古宝 / 灵宝（下+1/中+2/上+3/极+5）',
+    },
+    {
+      key: 'armor',
+      zone: '护体/随身',
+      title: '法衣/内甲',
+      capacity: 1,
+      emptyText: '空置防具槽 · 避尘法衣 / 内甲 / 仙裙（常驻护体与外显气息）',
+    },
+    {
+      key: 'accessory',
+      zone: '护体/随身',
+      title: '辅助/饰品',
+      capacity: 2,
+      emptyText: '空置辅具槽 · 护魂玉 / 阵盘 / 储物戒 / 灵灯（挂被动词条）',
+    },
+    {
+      key: 'trump',
+      zone: '战略/底牌',
+      title: '越阶/消耗位',
+      capacity: 2,
+      emptyText: '空置底牌槽 · 替死草人 / 保命玉符 / 高阶爆裂符（濒死或战斗触发）',
+    },
   ];
 
   const getQualityCls = (quality) => {
@@ -448,93 +478,159 @@ export function renderUserEquipmentCabin(heavenlyDao, openState = true, esc = es
     return 'is-low';
   };
 
+  const STATE_META = {
+    normal: { label: '完好', cls: 'is-normal' },
+    damaged: { label: '受损', cls: 'is-damaged' },
+    sealed: { label: '封印', cls: 'is-sealed' },
+    soul_branded: { label: '原主烙印', cls: 'is-brand-warn' },
+  };
+
+  const renderSlotCard = (item, def) => {
+    const gradeLabel = item.tier || item.grade || `${item.quality}${item.tierLabel}`;
+    const stateInfo = STATE_META[item.state] || STATE_META.normal;
+    let dcBadgeText = '';
+    let dcBadgeCls = 'is-idle';
+    if (def.key === 'trump') {
+      dcBadgeText = item.qty > 1 ? `战时触发 · 余 ${item.qty}` : '战时触发 · 用完即碎';
+      dcBadgeCls = 'is-trump';
+    } else if (isMortal) {
+      dcBadgeText = '凡躯未启 · +0';
+      dcBadgeCls = 'is-idle';
+    } else if (item.activeDcContribution > 0) {
+      const prefix = def.key === 'main' ? '主战' : def.key === 'armor' ? '护体' : '词条';
+      dcBadgeText = `${prefix} +${item.activeDcContribution} DC`;
+      dcBadgeCls = 'is-active';
+    } else if (item.auxDcBonus > 0) {
+      dcBadgeText = `辅物满槽（潜在 +${item.auxDcBonus}）`;
+      dcBadgeCls = 'is-reserve';
+    } else {
+      dcBadgeText = '词条生效 · +0';
+      dcBadgeCls = 'is-idle';
+    }
+
+    const warnHtml = item.isCrossRealm
+      ? `<span class="nyp-equip-warn-pill" title="高于自身境界较多，强行催动易遭反噬">${item.dc_req > 0 ? `越阶·需DC:${item.dc_req}` : '越阶重宝'}</span>`
+      : '';
+    const catsHtml = (Array.isArray(item.categories) ? item.categories : [])
+      .map((c) => `<span class="nyp-equip-cat-tag">${esc(c)}</span>`)
+      .join('');
+
+    const duraColor = item.durability >= 70 ? '#5AD2BA' : item.durability >= 35 ? '#E2C285' : '#E88378';
+    const actionBtnsHtml =
+      def.key === 'trump'
+        ? `<button type="button" class="nyp-equip-trigger-btn" data-equip-trigger="${esc(item.name)}" data-equip-source="${esc(item.source)}" title="手动触发该战略/消耗底牌（用完即碎）">⚡ 触发</button>${
+            item.source === 'artifact'
+              ? `<button type="button" class="nyp-equip-toggle-btn is-equipped" data-equip-toggle="${esc(item.name)}" data-equip-next="unequip">卸下</button>`
+              : ''
+          }`
+        : `<button type="button" class="nyp-equip-toggle-btn is-equipped" data-equip-toggle="${esc(item.name)}" data-equip-next="unequip" title="卸下后不再计入有效 DC">卸下</button>`;
+
+    return `<div class="nyp-equip-row is-primary" data-equip-id="${esc(item.id)}">
+      <div class="nyp-equip-row-top">
+        <div class="nyp-equip-row-title">
+          <span class="nyp-equip-name">${esc(item.name)}</span>
+          <span class="nyp-equip-grade-pill ${getQualityCls(item.quality)}">${esc(gradeLabel)}</span>
+          <span class="nyp-equip-state-pill ${stateInfo.cls}">${esc(stateInfo.label)}</span>
+          ${warnHtml}
+        </div>
+        <div class="nyp-equip-row-ops">
+          <span class="nyp-equip-dc-pill ${dcBadgeCls}">${esc(dcBadgeText)}</span>
+          ${actionBtnsHtml}
+        </div>
+      </div>
+      <div class="nyp-equip-row-meta">
+        ${catsHtml}
+        <span class="nyp-equip-meta-chip">烙印：${esc(item.owner_brand)}</span>
+        <span class="nyp-equip-meta-chip">气息：${esc(item.visible_aura)}</span>
+        <span class="nyp-equip-meta-chip">耐久 ${item.durability}/100</span>
+      </div>
+      <div class="nyp-equip-dura-bar" aria-hidden="true"><span class="nyp-equip-dura-fill" style="width:${item.durability}%;background:${duraColor};"></span></div>
+      ${item.quirk ? `<div class="nyp-equip-quirk">✦ 特性：${esc(item.quirk)}</div>` : ''}
+    </div>`;
+  };
+
   const groupsHtml = slotDefs
     .map((def) => {
       const items = Array.isArray(slots[def.key]) ? slots[def.key] : [];
-      if (items.length === 0) return '';
-      const rowsHtml = items
-        .map((item) => {
-          const gradeLabel = item.grade || `${item.quality}${item.tierLabel}`;
-          let dcBadgeText = '';
-          let dcBadgeCls = 'is-idle';
-          if (item.isBroken) {
-            dcBadgeText = '已损毁 · +0';
-            dcBadgeCls = 'is-broken';
-          } else if (!item.equipped) {
-            dcBadgeText = '未装备 · +0';
-            dcBadgeCls = 'is-unequipped';
-          } else if (isMortal) {
-            dcBadgeText = '凡躯未启 · +0';
-            dcBadgeCls = 'is-idle';
-          } else if (item.activeDcContribution > 0) {
-            dcBadgeText = `生效 +${item.activeDcContribution} DC`;
-            dcBadgeCls = 'is-active';
-          } else if (item.slot === 'weapon') {
-            dcBadgeText = `备用（品阶 +${item.gradeDcBonus}）`;
-            dcBadgeCls = 'is-reserve';
-          } else if (item.auxDcBonus > 0) {
-            dcBadgeText = `辅物满槽（潜在 +${item.auxDcBonus}）`;
-            dcBadgeCls = 'is-reserve';
-          } else {
-            dcBadgeText = '日常功能 · +0';
-            dcBadgeCls = 'is-idle';
-          }
-
-          const warnHtml = item.isCrossRealm
-            ? `<span class="nyp-equip-warn-pill" title="高于自身境界较多，强行催动易遭反噬">${item.reqDc > 0 ? `越阶·需DC:${item.reqDc}` : '越阶重宝'}</span>`
-            : '';
-          const wearText = item.wear > 0 ? `损耗 ${item.wear}%` : '完好';
-          const toggleBtnHtml = item.isBroken
-            ? `<button type="button" class="nyp-equip-toggle-btn is-disabled" disabled>已损毁</button>`
-            : item.equipped
-              ? `<button type="button" class="nyp-equip-toggle-btn is-equipped" data-equip-toggle="${esc(item.name)}" data-equip-next="unequip" title="卸下后不再计入有效 DC">卸下</button>`
-              : `<button type="button" class="nyp-equip-toggle-btn" data-equip-toggle="${esc(item.name)}" data-equip-next="equip" title="装备后按品阶计入有效 DC">装备</button>`;
-
-          return `<div class="nyp-equip-row${item.equipped ? '' : ' is-off'}${item.isPrimaryActive ? ' is-primary' : ''}">
-            <div class="nyp-equip-row-top">
-              <div class="nyp-equip-row-title">
-                <span class="nyp-equip-name">${esc(item.name)}</span>
-                <span class="nyp-equip-grade-pill ${getQualityCls(item.quality)}">${esc(gradeLabel)}</span>
-                ${warnHtml}
-              </div>
-              <div class="nyp-equip-row-ops">
-                <span class="nyp-equip-dc-pill ${dcBadgeCls}">${esc(dcBadgeText)}</span>
-                ${toggleBtnHtml}
-              </div>
-            </div>
-            <div class="nyp-equip-row-meta">
-              <span>${esc(item.type || item.tierLabel)} · ${esc(wearText)} · 状态：${esc(item.status)}</span>
-            </div>
-            ${item.desc ? `<div class="nyp-equip-row-desc">${esc(item.desc)}</div>` : ''}
-          </div>`;
-        })
+      const occupiedHtml = items.map((item) => renderSlotCard(item, def)).join('');
+      const emptyCount = Math.max(0, def.capacity - items.length);
+      const emptyHtml = Array.from({ length: emptyCount })
+        .map(
+          (_, idx) =>
+            `<div class="nyp-equip-slot-empty"><span>[${esc(def.title)} · 格${items.length + idx + 1}/${def.capacity}] ${esc(def.emptyText)}</span></div>`
+        )
         .join('');
 
       return `<div class="nyp-equip-group">
         <div class="nyp-equip-group-head">
-          <span class="nyp-equip-group-title">${esc(def.title)}</span>
-          <span class="nyp-equip-group-rule">${esc(def.rule)}</span>
+          <span class="nyp-equip-group-title">${esc(def.zone)} · ${esc(def.title)}（${items.length}/${def.capacity} 格）</span>
+          <span class="nyp-equip-group-rule">${esc(def.key === 'main' ? `合计 +${mainArtifactBonus} DC` : def.key === 'armor' ? `护体 +${armorDcBonus} DC` : def.key === 'accessory' ? '词条+辅物上限5' : '战时触发·不占常规DC')}</span>
         </div>
-        <div class="nyp-equip-group-list">${rowsHtml}</div>
+        <div class="nyp-equip-group-list">${occupiedHtml}${emptyHtml}</div>
       </div>`;
     })
-    .filter(Boolean)
     .join('');
 
-  const bodyHtml = allItems.length > 0
-    ? `<div class="nyp-equip-rule-bar">
-        <span>主战最高 <b>+${mainArtifactBonus}</b> · 装备总增幅 <b>+${equipmentDcBonus} DC</b></span>
-        <span>${isMortal ? '凡人境暂不激活器物 DC' : '切换「装备/卸下」实时重算有效 DC'}</span>
-      </div>
-      ${groupsHtml}`
-    : `<div class="nyp-equip-empty">当前「主角.器物」空置，获得法器、法宝、法衣或阵盘后将自动按品阶归槽并结算 DC。</div>`;
+  const reserveHtml =
+    reserveItems.length > 0
+      ? `<div class="nyp-equip-reserve">
+          <div class="nyp-equip-group-head">
+            <span class="nyp-equip-group-title">待装 / 备用器物库（${reserveItems.length} 件）</span>
+            <span class="nyp-equip-group-rule">未装备、满槽溢出、封印或带原主烙印</span>
+          </div>
+          <div class="nyp-equip-group-list">
+            ${reserveItems
+              .map((item) => {
+                const gradeLabel = item.tier || item.grade;
+                const brandAlert = item.isSoulBranded
+                  ? `<span class="nyp-equip-warn-pill">⚠ ${esc(item.owner_brand)} · 需洗印</span>`
+                  : `<span class="nyp-equip-meta-chip">烙印：${esc(item.owner_brand)}</span>`;
+                const btnHtml = item.isBroken
+                  ? `<button type="button" class="nyp-equip-toggle-btn is-disabled" disabled>已损毁</button>`
+                  : item.isSealed
+                    ? `<button type="button" class="nyp-equip-toggle-btn is-disabled" disabled>已封印</button>`
+                    : item.isSoulBranded
+                      ? `<button type="button" class="nyp-equip-toggle-btn is-disabled" data-equip-toggle="${esc(item.name)}" data-equip-slot="${esc(item.slot)}" data-equip-next="equip" title="带原主烙印，点击查看提示">需洗印</button>`
+                      : item.source === 'bag'
+                        ? `<span class="nyp-equip-dc-pill is-idle">储物袋备用</span>`
+                        : `<button type="button" class="nyp-equip-toggle-btn" data-equip-toggle="${esc(item.name)}" data-equip-slot="${esc(item.slot)}" data-equip-next="equip">装备</button>`;
+                return `<div class="nyp-equip-row is-off">
+                  <div class="nyp-equip-row-top">
+                    <div class="nyp-equip-row-title">
+                      <span class="nyp-equip-name">${esc(item.name)}</span>
+                      <span class="nyp-equip-grade-pill ${getQualityCls(item.quality)}">${esc(gradeLabel)}</span>
+                      <span class="nyp-equip-dc-pill is-reserve">${esc(item.slotLabel)} · +${item.dc_bonus}</span>
+                    </div>
+                    <div class="nyp-equip-row-ops">
+                      <span class="nyp-equip-dc-pill is-unequipped">${esc(item.reserveReason || '备用')}</span>
+                      ${btnHtml}
+                    </div>
+                  </div>
+                  <div class="nyp-equip-row-meta">
+                    ${brandAlert}
+                    <span class="nyp-equip-meta-chip">耐久 ${item.durability}/100</span>
+                    <span class="nyp-equip-meta-chip">气息：${esc(item.visible_aura)}</span>
+                  </div>
+                </div>`;
+              })
+              .join('')}
+          </div>
+        </div>`
+      : '';
 
   return `<details class="nyp-equip-cabin nyp-l2-subfold" data-subfold="equipment"${openState ? ' open' : ''}>
     <summary>
-      <span>⚔ 随身装备栏（已装 ${equippedCount}/${allItems.length} · <b>装备 DC +${equipmentDcBonus}</b>）</span>
+      <span>⚔ 随身装备栏（已装 ${equippedSlotCount}/${totalSlotCapacity} 格 · <b>装备 DC +${equipmentDcBonus}</b> · 气息:${esc(visibleAuraSummary)}）</span>
       <span class="nyp-qy-chev">▾</span>
     </summary>
-    <div class="nyp-equip-body">${bodyHtml}</div>
+    <div class="nyp-equip-body">
+      <div class="nyp-equip-rule-bar">
+        <span>主战 +${mainArtifactBonus} · 护体 +${armorDcBonus} · 装备总计 <b>+${equipmentDcBonus} DC</b></span>
+        <span>${isMortal ? '凡人境暂不激活器物 DC' : '四区七格 · 实时绑定天道 DC'}</span>
+      </div>
+      ${groupsHtml}
+      ${reserveHtml}
+    </div>
   </details>`;
 }
 

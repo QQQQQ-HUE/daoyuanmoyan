@@ -37,11 +37,13 @@ import {
   resolveEffectiveWidgetPromptConfig,
 } from '../core/promptManager.js';
 import {
+  EQUIPMENT_SLOT_CONFIG,
   computeRealHeroBonuses,
   extractRealFortuneClauses,
   formatBoundedPct,
   isGenericStatusPlaceholder,
   normalizeHeroQiyunList,
+  parseArtifactEquipmentInfo,
   parseRealBoundedPct,
   parseRealDcNumber,
   safeVal,
@@ -4430,14 +4432,20 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
         return `${k}:${safeVal(uv.境界) || ''}:${safeVal(uv.熟练度) ?? ''}`;
       })
       .join(',');
-    const gearDigest = Object.entries(hero.器物 || {})
-      .filter(([k]) => k && !k.startsWith('$'))
-      .map(([k, v]) => {
-        const uv = safeVal(v);
-        if (!uv || typeof uv !== 'object') return k;
-        return `${k}:${safeVal(uv.等级) || ''}:${safeVal(uv.状态) || ''}:${safeVal(uv.损耗度) ?? ''}`;
-      })
-      .join(',');
+    const gearDigest = [
+      Object.entries(hero.器物 || {})
+        .filter(([k]) => k && !k.startsWith('$'))
+        .map(([k, v]) => {
+          const uv = safeVal(v);
+          if (!uv || typeof uv !== 'object') return k;
+          return `${k}:${safeVal(uv.tier) || safeVal(uv.等级) || ''}:${safeVal(uv.slot) || ''}:${safeVal(uv.state) || safeVal(uv.状态) || ''}:${safeVal(uv.durability) ?? safeVal(uv.损耗度) ?? ''}:${safeVal(uv.owner_brand) || ''}`;
+        })
+        .join(','),
+      Object.entries(hero.储物袋 || {})
+        .filter(([k]) => k && !k.startsWith('$'))
+        .map(([k, v]) => `${k}:${safeVal(safeVal(v)?.数量) ?? ''}`)
+        .join(','),
+    ].join('|');
     const widgetDigest =
       (getL2WidgetDebugForceUnlock() ? 'U1:' : 'U0:') +
       listL2Widgets({ side: 'all' })
@@ -4999,14 +5007,15 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
           `功法+${hd.manualBonus}`,
           `灵根+${hd.spiritRootBonus}`,
           `装备+${hd.equipmentDcBonus ?? 0}`,
-          `外物${hd.normalExternalBonus}/10`,
+          `槽位${hd.equippedSlotCount ?? 0}/7`,
           hd.fortuneSlotBonus > 0 ? '气运+15' : '气运+0',
         ]
       : [
           `功法+${hd.manualBonus}`,
           `灵根+${hd.spiritRootBonus}`,
           `装备 +${hd.equipmentDcBonus ?? 0}`,
-          `外物 ${hd.normalExternalBonus}/10`,
+          `槽位 ${hd.equippedSlotCount ?? 0}/7`,
+          `气息:${hd.visibleAuraSummary || '寻常'}`,
           hd.fortuneSlotBonus > 0 ? '气运槽 +15' : '气运槽 +0',
         ];
     if ((bonuses.maxMultiplier || 1) > 1) {
@@ -5422,19 +5431,118 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
     // Fate Progression Workbench & Equipment Slot toggles inside Right-Pane User L2 (delegated for lazy-hydrated template)
     if (wrapEl) {
       wrapEl.addEventListener('click', (ev) => {
+        const triggerBtn = ev.target?.closest?.('[data-equip-trigger]');
+        if (triggerBtn) {
+          ev.stopPropagation();
+          const itemName = triggerBtn.getAttribute('data-equip-trigger') || '';
+          const itemSource = triggerBtn.getAttribute('data-equip-source') || 'bag';
+          if (!itemName) return;
+          const mutatorFn = (draft) => {
+            if (itemSource === 'bag') {
+              const bag = draft?.主角?.储物袋;
+              if (!bag || typeof bag !== 'object' || !(itemName in bag)) return;
+              const curQty = Math.floor(Number(safeVal(bag[itemName]?.数量) ?? 0));
+              if (!Number.isFinite(curQty) || curQty <= 1) {
+                delete bag[itemName];
+              } else {
+                bag[itemName].数量 = curQty - 1;
+              }
+            } else {
+              const arts = draft?.主角?.器物;
+              if (!arts || typeof arts !== 'object' || !(itemName in arts)) return;
+              const item = arts[itemName];
+              if (!item || typeof item !== 'object') return;
+              item.损耗度 = 100;
+              if ('durability' in item) item.durability = 0;
+              if ('state' in item) item.state = 'damaged';
+              item.状态 = '已损毁';
+            }
+          };
+          const mutateCall =
+            typeof hostAdapter.mutateStatDataSafeViaMvu === 'function'
+              ? hostAdapter.mutateStatDataSafeViaMvu(mutatorFn)
+              : typeof widgetHostDeps?.mutateStatData === 'function'
+                ? widgetHostDeps.mutateStatData(mutatorFn)
+                : null;
+          if (!mutateCall) {
+            hostAdapter.notifyHost?.('warning', '当前宿主未挂载 stat_data 写回接口');
+            return;
+          }
+          triggerBtn.disabled = true;
+          Promise.resolve(mutateCall)
+            .then((res) => {
+              if (res?.ok) {
+                hostAdapter.notifyHost?.('success', `已触发底牌「${itemName}」（用完即碎），状态已同步至主角面板`);
+                void refresh(true, { bypassFocusGuard: true });
+              }
+            })
+            .catch((err) => {
+              console.warn('[DaoyuanMysticEye] trump trigger failed:', err);
+            })
+            .finally(() => {
+              triggerBtn.disabled = false;
+            });
+          return;
+        }
+
         const equipBtn = ev.target?.closest?.('[data-equip-toggle]');
         if (equipBtn) {
           ev.stopPropagation();
           const itemName = equipBtn.getAttribute('data-equip-toggle') || '';
           const nextAction = equipBtn.getAttribute('data-equip-next') || 'equip';
           if (!itemName) return;
+
+          const liveStat = hostAdapter.getSnapshot()?.statData || {};
+          const liveHero = liveStat?.主角 || {};
+          const liveArts = liveHero.器物 && typeof liveHero.器物 === 'object' ? liveHero.器物 : {};
+          const targetRaw = liveArts[itemName];
+          const baseDcNow = Math.max(0, parseRealDcNumber(String(safeVal(liveHero.境界) || '')) ?? 0);
+
+          if (nextAction === 'equip' && targetRaw && typeof targetRaw === 'object') {
+            const parsedTarget = parseArtifactEquipmentInfo(itemName, targetRaw, baseDcNow, { source: 'artifact' });
+            if (parsedTarget.isSoulBranded) {
+              hostAdapter.notifyHost?.(
+                'warning',
+                '该器物仍留有原主神识烙印，强行催动必遭反击，请先在诸天聊天群「跨界器尊·洗印修复」抹除烙印'
+              );
+              return;
+            }
+            if (parsedTarget.isBroken) {
+              hostAdapter.notifyHost?.('warning', `「${itemName}」已损毁，无法直接装备`);
+              return;
+            }
+            if (parsedTarget.isSealed) {
+              hostAdapter.notifyHost?.('warning', `「${itemName}」处于封印状态，暂不可装备`);
+              return;
+            }
+            const slotKey = parsedTarget.slot;
+            const slotCap = EQUIPMENT_SLOT_CONFIG[slotKey]?.capacity ?? 2;
+            const equippedInSlot = Object.entries(liveArts)
+              .filter(([k, v]) => k && !k.startsWith('$') && k !== itemName && v && typeof v === 'object')
+              .map(([k, v]) => parseArtifactEquipmentInfo(k, v, baseDcNow, { source: 'artifact' }))
+              .filter((it) => it.slot === slotKey && it.equipped);
+            if (slotCap > 1 && equippedInSlot.length >= slotCap) {
+              hostAdapter.notifyHost?.('warning', `「${EQUIPMENT_SLOT_CONFIG[slotKey]?.label || slotKey}」槽位已满（${equippedInSlot.length}/${slotCap}），请先卸下一件再装备`);
+              return;
+            }
+          }
+
           const mutatorFn = (draft) => {
             const arts = draft?.主角?.器物;
             if (!arts || typeof arts !== 'object' || !(itemName in arts)) return;
             const item = arts[itemName];
             if (!item || typeof item !== 'object') return;
-            const wear = Number(safeVal(item.损耗度) ?? 0);
-            if (Number.isFinite(wear) && wear >= 100) return;
+            const parsed = parseArtifactEquipmentInfo(itemName, item, baseDcNow, { source: 'artifact' });
+            if (parsed.isBroken || parsed.isSealed || parsed.isSoulBranded) return;
+            if (nextAction === 'equip' && parsed.slot === 'armor') {
+              for (const [k, v] of Object.entries(arts)) {
+                if (!k || k.startsWith('$') || k === itemName || !v || typeof v !== 'object') continue;
+                const other = parseArtifactEquipmentInfo(k, v, baseDcNow, { source: 'artifact' });
+                if (other.slot === 'armor' && other.equipped) {
+                  v.状态 = '未装备';
+                }
+              }
+            }
             item.状态 = nextAction === 'unequip' ? '未装备' : '已装备';
           };
           const mutateCall =

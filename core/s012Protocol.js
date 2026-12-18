@@ -55,6 +55,7 @@ export const NON_VWD_ARRAY_KEYS = new Set([
   '弱点',
   'tags',
   'entries',
+  'categories',
 ]);
 
 /**
@@ -611,19 +612,85 @@ const ARTIFACT_TIER_SPECS = [
   },
 ];
 
-/**
- * Parses an entry from `stat_data.主角.器物` into equipment slot, v5.7 tier/quality, DC bonus, and state flags.
- */
-export function parseArtifactEquipmentInfo(aName, aVal, baseDc = 0) {
-  const grade = String(safeVal(aVal?.等级) || '').trim();
-  const type = String(safeVal(aVal?.类型) || '').trim();
-  const desc = String(safeVal(aVal?.描述) || '').trim();
-  const status = String(safeVal(aVal?.状态) || '正常').trim() || '正常';
-  const rawWear = Number(safeVal(aVal?.损耗度) ?? 0);
-  const wear = Number.isFinite(rawWear) ? Math.max(0, Math.min(100, Math.round(rawWear))) : 0;
+export const EQUIPMENT_SLOT_CONFIG = {
+  main: {
+    key: 'main',
+    zone: '本命/丹田',
+    label: '本命主战位',
+    capacity: 2,
+    hint: '飞剑、法宝、古宝、灵宝等主战器物 · 决定常规 DC 加成',
+  },
+  armor: {
+    key: 'armor',
+    zone: '护体/随身',
+    label: '法衣/内甲',
+    capacity: 1,
+    hint: '避尘法衣、内甲、仙裙 · 常驻护体灵光与外显气息',
+  },
+  accessory: {
+    key: 'accessory',
+    zone: '护体/随身',
+    label: '辅助/饰品',
+    capacity: 2,
+    hint: '护魂玉、阵盘、储物戒/手镯、灵灯 · 挂载被动词条',
+  },
+  trump: {
+    key: 'trump',
+    zone: '战略/底牌',
+    label: '越阶/消耗位',
+    capacity: 2,
+    hint: '替死草人、保命玉符、高阶爆裂符 · 濒死/战斗触发，用完即碎',
+  },
+};
 
-  const gradeAndName = `${grade} ${aName}`;
-  const typeAndName = `${type} ${aName}`;
+const TRUMP_BAG_ITEM_RE =
+  /替死|草人|保命|玉符|剑意|护道阵印|掩体道印|遁逃符|剑气符|爆裂符|护心符|雷珠|木偶/;
+
+const FUNCTION_CATEGORY_RULES = [
+  { tag: '攻伐', re: /攻伐|飞剑|剑|刀|枪|戟|鞭|弓|箭|印|锤|斧|铃|幡|雷|火|杀/ },
+  { tag: '防御', re: /防御|护体|法衣|道袍|仙裙|内甲|战甲|护甲|宝衣|护盾|盾|灵纱|护身|护心/ },
+  { tag: '储物', re: /储物|纳戒|手镯|洞天|御兽袋/ },
+  { tag: '疗伤', re: /疗伤|甘露|回春|生机|养魂|护魂/ },
+  { tag: '禁锢', re: /禁锢|镇压|镇魔|困敌|封禁|锁/ },
+  { tag: '遁行', re: /遁行|飞舟|灵舟|云梭|飞辇|楼船|代步|缩地|遁逃|御风/ },
+  { tag: '探察', re: /探察|罗盘|测灵|留影|传讯|神识|破妄/ },
+  { tag: '炼宝', re: /炼宝|丹炉|药鼎|炼器|器鼎|符笔|阵笔|百艺/ },
+  { tag: '镇邪', re: /镇邪|辟邪|除魔|伏魔|镇魔/ },
+  { tag: '聚灵', re: /聚灵|蒲团|灵灯|灵阵/ },
+  { tag: '增幅', re: /增幅|法相|剑意|灵域/ },
+  { tag: '辅助', re: /辅助|阵盘|阵旗|阵法|玉简|敛息|隐匿|替死/ },
+];
+
+/**
+ * Parses an entry from `stat_data.主角.器物` (or trump item from `储物袋`) into full structured equipment schema:
+ * `{ id, name, tier, slot, dc_req, dc_bonus, categories, state, owner_brand, durability, visible_aura, quirk, ... }`
+ */
+export function parseArtifactEquipmentInfo(aName, aVal, baseDc = 0, opts = {}) {
+  const source = opts.source === 'bag' ? 'bag' : 'artifact';
+  const rawName = String(safeVal(aVal?.name) || aName || '').trim();
+  const itemId = String(safeVal(aVal?.id) || (source === 'bag' ? `bag_${rawName}` : `art_${rawName}`)).trim();
+  const grade = String(safeVal(aVal?.tier) ?? safeVal(aVal?.等级) ?? '').trim();
+  const type = String(safeVal(aVal?.类型) ?? '').trim();
+  const desc = String(safeVal(aVal?.描述) ?? safeVal(aVal?.desc) ?? '').trim();
+  const rawState = String(safeVal(aVal?.state) || '').trim().toLowerCase();
+  const status = String(safeVal(aVal?.状态) || (rawState ? rawState : '正常')).trim() || '正常';
+  const qty = Math.max(1, Math.floor(Number(safeVal(aVal?.数量) ?? 1) || 1));
+
+  const rawDurability = safeVal(aVal?.durability ?? aVal?.耐久度);
+  const rawWear = safeVal(aVal?.损耗度);
+  let durability = 100;
+  let wear = 0;
+  if (rawDurability !== undefined && rawDurability !== null && rawDurability !== '' && Number.isFinite(Number(rawDurability))) {
+    durability = Math.max(0, Math.min(100, Math.round(Number(rawDurability))));
+    wear = 100 - durability;
+  } else if (rawWear !== undefined && rawWear !== null && rawWear !== '' && Number.isFinite(Number(rawWear))) {
+    wear = Math.max(0, Math.min(100, Math.round(Number(rawWear))));
+    durability = 100 - wear;
+  }
+
+  const gradeAndName = `${grade} ${rawName}`;
+  const typeAndName = `${type} ${rawName}`;
+  const allBlob = `${type} ${rawName} ${grade} ${desc}`;
 
   let quality = '下品';
   let gradeDcBonus = 1;
@@ -650,11 +717,16 @@ export function parseArtifactEquipmentInfo(aName, aVal, baseDc = 0) {
     gradeDcBonus = 2;
   }
 
+  const explicitDcBonus = safeVal(aVal?.dc_bonus);
+  if (explicitDcBonus !== undefined && explicitDcBonus !== null && explicitDcBonus !== '' && Number.isFinite(Number(explicitDcBonus))) {
+    gradeDcBonus = Math.max(0, Math.floor(Number(explicitDcBonus)));
+  }
+
   let tier = 0;
   let tierLabel = grade || type || '器物';
   let reqDc = 0;
   for (const spec of ARTIFACT_TIER_SPECS) {
-    if (spec.test(`${grade} ${type} ${aName}`)) {
+    if (spec.test(`${grade} ${type} ${rawName}`)) {
       tier = spec.tier;
       tierLabel = spec.tierLabel;
       reqDc = spec.thresholds[quality] || 0;
@@ -681,53 +753,129 @@ export function parseArtifactEquipmentInfo(aName, aVal, baseDc = 0) {
     }
   }
 
-  let slot = 'weapon';
-  let slotLabel = '主战装备';
-  const utilityRe = /储物|纳戒|手镯|洞天|飞舟|灵舟|云梭|飞辇|楼船|遁行|代步|御兽袋|御兽牌/;
-  const armorRe = /法衣|道袍|仙裙|内甲|战甲|护甲|宝衣|护盾|盾|灵纱|防具|护身/;
-  const auxRe =
-    /阵盘|阵旗|阵法|丹炉|药鼎|炼器炉|器鼎|符笔|阵笔|玉简|留影石|灵灯|蒲团|罗盘|测灵|灵兽环|灵兽塔|辅助|聚灵|探察|疗伤|百艺/;
+  const explicitDcReq = safeVal(aVal?.dc_req);
+  if (explicitDcReq !== undefined && explicitDcReq !== null && explicitDcReq !== '' && Number.isFinite(Number(explicitDcReq))) {
+    reqDc = Math.max(0, Math.floor(Number(explicitDcReq)));
+  }
+
+  // Slot resolution: explicit slot -> trump -> armor -> accessory -> main
+  const rawSlot = String(safeVal(aVal?.slot) || '').trim().toLowerCase();
+  let slot = 'main';
+  const trumpRe = /替死|草人|保命玉符|爆裂符|剑气符|遁逃符|剑意玉符|护道阵印|掩体道印|一次性|消耗|越阶底牌|爆器|雷珠|木偶/;
+  const armorRe = /法衣|道袍|仙裙|内甲|战甲|护甲|宝衣|护盾|灵纱|防具/;
+  const accessoryRe =
+    /护魂玉|玉佩|阵盘|阵旗|阵法|储物|纳戒|手镯|洞天|灵灯|蒲团|罗盘|测灵|丹炉|药鼎|炼器炉|器鼎|符笔|阵笔|玉简|留影石|御兽|飞舟|灵舟|云梭|飞辇|楼船|辅助|饰品|聚灵|探察|敛息/;
   const offensiveWeaponRe = /剑|刀|枪|戟|鞭|弓|箭|印|锤|斧|铃|幡|刃/;
 
-  if (utilityRe.test(typeAndName)) {
-    slot = 'utility';
-    slotLabel = '储物遁行';
-  } else if (auxRe.test(type)) {
-    slot = 'auxiliary';
-    slotLabel = '辅助器物';
-  } else if (armorRe.test(type) || (armorRe.test(aName) && !offensiveWeaponRe.test(aName))) {
+  if (rawSlot === 'main' || rawSlot === 'weapon') {
+    slot = 'main';
+  } else if (rawSlot === 'armor') {
     slot = 'armor';
-    slotLabel = '护身防具';
-  } else if (auxRe.test(aName) && !offensiveWeaponRe.test(aName)) {
-    slot = 'auxiliary';
-    slotLabel = '辅助器物';
+  } else if (rawSlot === 'accessory' || rawSlot === 'auxiliary' || rawSlot === 'utility') {
+    slot = 'accessory';
+  } else if (rawSlot === 'trump') {
+    slot = 'trump';
+  } else if (source === 'bag' || trumpRe.test(typeAndName) || (/一次性|消耗/.test(type) && /符|珠|印/.test(rawName))) {
+    slot = 'trump';
+  } else if (armorRe.test(type) || (armorRe.test(rawName) && !offensiveWeaponRe.test(rawName))) {
+    slot = 'armor';
+  } else if (accessoryRe.test(type) || (accessoryRe.test(rawName) && !offensiveWeaponRe.test(rawName))) {
+    slot = 'accessory';
   }
+
+  const slotMeta = EQUIPMENT_SLOT_CONFIG[slot] || EQUIPMENT_SLOT_CONFIG.main;
+  const slotLabel = slotMeta.label;
 
   let auxDcBonus = gradeDcBonus;
-  if (slot === 'armor' || slot === 'auxiliary') {
+  if (slot === 'accessory') {
     auxDcBonus = gradeDcBonus >= 3 ? 2 : 1;
-  } else if (slot === 'utility') {
-    auxDcBonus = gradeDcBonus >= 5 || tier >= 4 ? 1 : 0;
+  } else if (slot === 'trump') {
+    auxDcBonus = 0;
   }
 
-  const isBroken = wear >= 100 || /损毁|破碎|报废|遗失|损坏/.test(status);
+  // Categories
+  let categories = [];
+  const rawCats = safeVal(aVal?.categories, 'categories');
+  if (Array.isArray(rawCats) && rawCats.length > 0) {
+    categories = rawCats.map((c) => String(safeVal(c) || '').trim()).filter(Boolean).slice(0, 4);
+  } else {
+    for (const rule of FUNCTION_CATEGORY_RULES) {
+      if (rule.re.test(allBlob)) {
+        categories.push(rule.tag);
+        if (categories.length >= 3) break;
+      }
+    }
+    if (categories.length === 0) {
+      if (slot === 'armor') categories.push('防御');
+      else if (slot === 'accessory') categories.push('辅助');
+      else if (slot === 'trump') categories.push('保命');
+      else categories.push('攻伐');
+    }
+  }
+
+  // Owner brand & State
+  const rawOwnerBrand = String(safeVal(aVal?.owner_brand) ?? safeVal(aVal?.原主烙印) ?? '').trim();
+  const isBroken = durability <= 0 || /损毁|破碎|碎裂|报废|遗失|损坏/.test(status);
+  const hasSoulBrandSignal =
+    rawState === 'soul_branded' ||
+    /soul_branded|原主烙印|烙印未除|未抹除|残魂/.test(`${status} ${rawOwnerBrand}`);
+  const isSealedSignal = rawState === 'sealed' || /sealed|封印|死寂|失效|不可用/.test(status);
+  const isDamagedSignal =
+    rawState === 'damaged' || isBroken || durability <= 40 || /受损|裂痕|残破/.test(status);
+
+  let state = 'normal';
+  if (hasSoulBrandSignal) state = 'soul_branded';
+  else if (isSealedSignal) state = 'sealed';
+  else if (isDamagedSignal) state = 'damaged';
+
+  const ownerBrand =
+    rawOwnerBrand || (state === 'soul_branded' ? '原主烙印未除' : tier >= 2 ? '已炼化' : '已认主');
+
+  const rawAura = String(safeVal(aVal?.visible_aura) ?? safeVal(aVal?.外显气息) ?? '').trim();
+  let visibleAura = rawAura;
+  if (!visibleAura) {
+    if (/敛息|内敛|避尘|隐匿|无息/.test(allBlob)) visibleAura = '内敛';
+    else if (tier >= 5 || quality === '极品') visibleAura = '宝光难掩';
+    else if (tier >= 2) visibleAura = '灵光流转';
+    else visibleAura = '微光内蕴';
+  }
+
+  const rawQuirk = String(safeVal(aVal?.quirk) ?? safeVal(aVal?.特性) ?? '').trim();
+  const quirk = rawQuirk || (desc ? (desc.length > 36 ? `${desc.slice(0, 35)}…` : desc) : '');
+
+  const isSoulBranded = state === 'soul_branded';
+  const isSealed = state === 'sealed';
   const isUnequipped = /未装备|已卸下|收起|未启用|未开启|休眠/.test(status);
-  const isDisabled = isBroken || isUnequipped || /封印|死寂|失效|不可用/.test(status);
+  const isDisabled = isBroken || isUnequipped || isSealed || isSoulBranded;
   const equipped = !isDisabled;
   const isCrossRealm = Boolean(
-    (reqDc > 0 && reqDc - baseDc >= 25) || /帝兵|仙器|极道|越阶外物/.test(`${aName} ${grade} ${desc}`)
+    (reqDc > 0 && reqDc - baseDc >= 25) || /帝兵|仙器|极道|越阶外物/.test(`${rawName} ${grade} ${desc}`)
   );
 
   return {
-    name: aName,
-    grade,
-    type,
+    id: itemId,
+    name: rawName,
+    tier: grade || `${quality}${tierLabel}`,
+    slot,
+    slotLabel,
+    zone: slotMeta.zone,
+    dc_req: reqDc,
+    dc_bonus: gradeDcBonus,
+    categories,
+    state,
+    owner_brand: ownerBrand,
+    durability,
+    visible_aura: visibleAura,
+    quirk,
+    source,
+    qty,
+    // Backward-compatible aliases
+    grade: grade || `${quality}${tierLabel}`,
+    type: type || categories.join('·'),
     desc,
     status,
     wear,
-    slot,
-    slotLabel,
-    tier,
+    tierNum: tier,
     tierLabel,
     quality,
     reqDc,
@@ -735,9 +883,13 @@ export function parseArtifactEquipmentInfo(aName, aVal, baseDc = 0) {
     auxDcBonus,
     equipped,
     isBroken,
+    isSoulBranded,
+    isSealed,
     isUnequipped,
     isDisabled,
     isCrossRealm,
+    inActiveSlot: false,
+    reserveReason: '',
     isPrimaryActive: false,
     activeDcContribution: 0,
   };
@@ -745,10 +897,11 @@ export function parseArtifactEquipmentInfo(aName, aVal, baseDc = 0) {
 
 /**
  * Pure read-only Heavenly Dao Effective DC Calculator strictly conforming to《修仙战斗系统·天道判定规则》.
- * Computes dual tracks:
- *  - `normalEffectiveDc = baseDc + manualBonus + spiritRootBonus + normalExternalBonus`
- *  - `activeFortuneDc   = normalEffectiveDc + fortuneSlotBonus` (`fortuneSlotBonus ∈ {0, 15}`)
- *  - `maxCapEffectiveDc = baseDc + manualBonus + spiritRootBonus + 10 + fortuneSlotBonus`
+ * Implements the 4-zone, 7-slot equipment architecture:
+ *  - `main` (本命主战位, 2格): sums `dc_bonus` of up to 2 equipped main artifacts
+ *  - `armor` (法衣/内甲, 1格): adds `dc_bonus` of 1 equipped armor & sets `visibleAuraSummary`
+ *  - `accessory` (辅助/饰品, 2格): adds passive `auxDcBonus` into auxiliary slot cap (+5)
+ *  - `trump` (越阶/消耗位, 2格): combat/near-death triggered consumables (0 passive DC)
  */
 export function computeHeavenlyDaoEffectiveDc(statData, sidecarData = null) {
   const hero = statData?.主角 && typeof statData.主角 === 'object' ? statData.主角 : {};
@@ -765,27 +918,91 @@ export function computeHeavenlyDaoEffectiveDc(statData, sidecarData = null) {
   let hasCrossRealmArtifact = false;
   const crossRealmArtifacts = [];
 
-  // 1. Parse `主角.器物` into 4 equipment slots (NEVER counts `储物袋`)
-  const equipmentSlots = {
-    weapon: [],
+  // 1. Collect items from `主角.器物` and trump consumables from `主角.储物袋`
+  const candidatesBySlot = {
+    main: [],
     armor: [],
-    auxiliary: [],
-    utility: [],
+    accessory: [],
+    trump: [],
   };
   const equipmentItems = [];
+
   const artifactsMap = hero.器物 && typeof hero.器物 === 'object' ? hero.器物 : {};
   for (const [aName, aVal] of Object.entries(artifactsMap)) {
     if (!aName || aName.startsWith('$') || !aVal || typeof aVal !== 'object') continue;
-    const item = parseArtifactEquipmentInfo(aName, aVal, baseDc);
+    const item = parseArtifactEquipmentInfo(aName, aVal, baseDc, { source: 'artifact' });
     equipmentItems.push(item);
-    equipmentSlots[item.slot].push(item);
-    if (item.equipped && item.isCrossRealm) {
-      hasCrossRealmArtifact = true;
-      crossRealmArtifacts.push(aName);
+    if (candidatesBySlot[item.slot]) {
+      candidatesBySlot[item.slot].push(item);
+    }
+  }
+
+  const bagMap = hero.储物袋 && typeof hero.储物袋 === 'object' ? hero.储物袋 : {};
+  for (const [bName, bVal] of Object.entries(bagMap)) {
+    if (!bName || bName.startsWith('$') || !bVal || typeof bVal !== 'object') continue;
+    const qty = Math.floor(Number(safeVal(bVal.数量) ?? 0));
+    if (!Number.isFinite(qty) || qty <= 0) continue;
+    const rawSlot = String(safeVal(bVal.slot) || '').trim().toLowerCase();
+    if (rawSlot !== 'trump' && !TRUMP_BAG_ITEM_RE.test(bName)) continue;
+    if (equipmentItems.some((x) => x.name === bName)) continue;
+    const item = parseArtifactEquipmentInfo(bName, bVal, baseDc, { source: 'bag' });
+    item.slot = 'trump';
+    item.slotLabel = EQUIPMENT_SLOT_CONFIG.trump.label;
+    item.zone = EQUIPMENT_SLOT_CONFIG.trump.zone;
+    equipmentItems.push(item);
+    candidatesBySlot.trump.push(item);
+  }
+
+  // Allocate active slots enforcing exact capacities (main: 2, armor: 1, accessory: 2, trump: 2)
+  const equippedSlots = {
+    main: [],
+    armor: [],
+    accessory: [],
+    trump: [],
+  };
+  const reserveItems = [];
+
+  for (const slotKey of Object.keys(EQUIPMENT_SLOT_CONFIG)) {
+    const cap = EQUIPMENT_SLOT_CONFIG[slotKey].capacity;
+    const list = candidatesBySlot[slotKey] || [];
+    const eligible = list.filter((it) => it.equipped);
+    const ineligible = list.filter((it) => !it.equipped);
+
+    eligible.sort((a, b) => {
+      if (slotKey === 'trump') {
+        return b.dc_req - a.dc_req || b.dc_bonus - a.dc_bonus || b.qty - a.qty;
+      }
+      return b.dc_bonus - a.dc_bonus || b.tierNum - a.tierNum || b.durability - a.durability;
+    });
+
+    for (let i = 0; i < eligible.length; i += 1) {
+      const it = eligible[i];
+      if (i < cap) {
+        it.inActiveSlot = true;
+        equippedSlots[slotKey].push(it);
+        if (slotKey === 'trump' || it.isCrossRealm) {
+          hasCrossRealmArtifact = true;
+          crossRealmArtifacts.push(it.name);
+        }
+      } else {
+        it.inActiveSlot = false;
+        it.reserveReason = '槽位已满';
+        reserveItems.push(it);
+      }
+    }
+
+    for (const it of ineligible) {
+      it.inActiveSlot = false;
+      if (it.isBroken) it.reserveReason = '已损毁';
+      else if (it.isSoulBranded) it.reserveReason = '原主烙印未除';
+      else if (it.isSealed) it.reserveReason = '已封印';
+      else it.reserveReason = '未装备';
+      reserveItems.push(it);
     }
   }
 
   let mainArtifactBonus = 0;
+  let armorDcBonus = 0;
   let bestWeaponName = '';
   let bestWeaponGradeLabel = '';
   let auxExternalBonus = 0;
@@ -834,82 +1051,54 @@ export function computeHeavenlyDaoEffectiveDc(statData, sidecarData = null) {
   }
 
   if (!isMortal) {
-    // Main Combat Weapon: highest equipped weapon grade bonus (+1 / +2 / +3 / +5)
-    const activeWeapons = equipmentSlots.weapon.filter((w) => w.equipped);
-    if (activeWeapons.length > 0) {
-      activeWeapons.sort((a, b) => b.gradeDcBonus - a.gradeDcBonus || b.tier - a.tier);
-      const bestWeapon = activeWeapons[0];
-      bestWeapon.isPrimaryActive = true;
-      bestWeapon.activeDcContribution = bestWeapon.gradeDcBonus;
-      mainArtifactBonus = bestWeapon.gradeDcBonus;
-      bestWeaponName = bestWeapon.name;
-      bestWeaponGradeLabel = `${bestWeapon.quality}${bestWeapon.tierLabel}`;
-      equipmentDcBonus += bestWeapon.gradeDcBonus;
+    // 本命主战位 (2格): 计入两格内所有已装备主战器物的 dc_bonus
+    for (const mainItem of equippedSlots.main) {
+      mainItem.isPrimaryActive = true;
+      mainItem.activeDcContribution = mainItem.dc_bonus;
+      mainArtifactBonus += mainItem.dc_bonus;
+      equipmentDcBonus += mainItem.dc_bonus;
+      if (!bestWeaponName) {
+        bestWeaponName = mainItem.name;
+        bestWeaponGradeLabel = mainItem.tier;
+      }
       externalSources.push({
-        name: bestWeapon.name,
-        category: '主战装备',
-        bonus: bestWeapon.gradeDcBonus,
-        gradeLabel: bestWeaponGradeLabel,
+        name: mainItem.name,
+        category: '本命主战位',
+        bonus: mainItem.dc_bonus,
+        gradeLabel: mainItem.tier,
       });
     }
 
-    // Auxiliary External Cap = 5 (primary armor + auxiliary gear + utility + combat bodies + combat pets)
+    // 法衣/内甲 (1格): 计入常驻护体 dc_bonus
+    for (const armorItem of equippedSlots.armor) {
+      armorItem.isPrimaryActive = true;
+      armorItem.activeDcContribution = armorItem.dc_bonus;
+      armorDcBonus += armorItem.dc_bonus;
+      equipmentDcBonus += armorItem.dc_bonus;
+      externalSources.push({
+        name: armorItem.name,
+        category: '法衣/内甲',
+        bonus: armorItem.dc_bonus,
+        gradeLabel: armorItem.tier,
+      });
+    }
+
+    // 辅助/饰品 (2格) + 体质血脉 + 灵宠 -> 辅物外物总上限 +5
     let auxRemaining = 5;
-    const activeArmors = equipmentSlots.armor.filter((a) => a.equipped);
-    if (activeArmors.length > 0 && auxRemaining > 0) {
-      activeArmors.sort((a, b) => b.auxDcBonus - a.auxDcBonus || b.gradeDcBonus - a.gradeDcBonus || b.tier - a.tier);
-      const bestArmor = activeArmors[0];
-      const add = Math.min(auxRemaining, bestArmor.auxDcBonus);
-      if (add > 0) {
-        bestArmor.isPrimaryActive = true;
-        bestArmor.activeDcContribution = add;
-        auxRemaining -= add;
-        auxExternalBonus += add;
-        equipmentDcBonus += add;
-        externalSources.push({
-          name: bestArmor.name,
-          category: '护身防具',
-          bonus: add,
-          gradeLabel: `${bestArmor.quality}${bestArmor.tierLabel}`,
-        });
-      }
-    }
-
-    const activeAux = equipmentSlots.auxiliary.filter((a) => a.equipped && a.auxDcBonus > 0);
-    activeAux.sort((a, b) => b.auxDcBonus - a.auxDcBonus || b.tier - a.tier);
-    for (const auxItem of activeAux) {
+    for (const accItem of equippedSlots.accessory) {
       if (auxRemaining <= 0) break;
-      const add = Math.min(auxRemaining, auxItem.auxDcBonus);
+      const add = Math.min(auxRemaining, accItem.auxDcBonus);
       if (add > 0) {
-        auxItem.isPrimaryActive = true;
-        auxItem.activeDcContribution = add;
+        accItem.isPrimaryActive = true;
+        accItem.activeDcContribution = add;
         auxRemaining -= add;
         auxExternalBonus += add;
         equipmentDcBonus += add;
         externalSources.push({
-          name: auxItem.name,
-          category: '辅助器物',
+          name: accItem.name,
+          category: '辅助/饰品',
           bonus: add,
-          gradeLabel: `${auxItem.quality}${auxItem.tierLabel}`,
-        });
-      }
-    }
-
-    const activeUtils = equipmentSlots.utility.filter((u) => u.equipped && u.auxDcBonus > 0);
-    for (const utilItem of activeUtils) {
-      if (auxRemaining <= 0) break;
-      const add = Math.min(auxRemaining, utilItem.auxDcBonus);
-      if (add > 0) {
-        utilItem.isPrimaryActive = true;
-        utilItem.activeDcContribution = add;
-        auxRemaining -= add;
-        auxExternalBonus += add;
-        equipmentDcBonus += add;
-        externalSources.push({
-          name: utilItem.name,
-          category: '储物遁行',
-          bonus: add,
-          gradeLabel: `${utilItem.quality}${utilItem.tierLabel}`,
+          gradeLabel: accItem.tier,
         });
       }
     }
@@ -929,13 +1118,24 @@ export function computeHeavenlyDaoEffectiveDc(statData, sidecarData = null) {
     }
   }
 
+  const visibleAuraSummary =
+    equippedSlots.armor[0]?.visible_aura ||
+    equippedSlots.main[0]?.visible_aura ||
+    '寻常';
+  const activeTrumpCount = equippedSlots.trump.length;
+  const equippedSlotCount =
+    equippedSlots.main.length +
+    equippedSlots.armor.length +
+    equippedSlots.accessory.length +
+    equippedSlots.trump.length;
+
   const rawExternalCount = externalSources.length;
-  const normalExternalBonus = mainArtifactBonus + auxExternalBonus;
+  const normalExternalBonus = mainArtifactBonus + armorDcBonus + auxExternalBonus;
   const fortuneSlotBonus = eligibleFortuneNames.length > 0 ? 15 : 0;
 
   const normalEffectiveDc = baseDc + manualInfo.bonus + rootInfo.bonus + normalExternalBonus;
   const activeFortuneDc = normalEffectiveDc + fortuneSlotBonus;
-  const maxCapEffectiveDc = baseDc + manualInfo.bonus + rootInfo.bonus + 10 + fortuneSlotBonus;
+  const maxCapEffectiveDc = baseDc + manualInfo.bonus + rootInfo.bonus + 20 + fortuneSlotBonus;
 
   const heroHp = parseRealBoundedPct(hero.生命) ?? 100;
   const heroEssence = parseRealBoundedPct(hero.精血) ?? 100;
@@ -949,10 +1149,18 @@ export function computeHeavenlyDaoEffectiveDc(statData, sidecarData = null) {
     spiritRootBonus: rootInfo.bonus,
     spiritRootTierLabel: rootInfo.tierLabel,
     mainArtifactBonus,
+    armorDcBonus,
     auxExternalBonus,
     equipmentDcBonus,
-    equipmentSlots,
+    slotConfig: EQUIPMENT_SLOT_CONFIG,
+    equippedSlots,
+    equipmentSlots: equippedSlots,
+    reserveItems,
     equipmentItems,
+    equippedSlotCount,
+    totalSlotCapacity: 7,
+    activeTrumpCount,
+    visibleAuraSummary,
     bestWeaponName,
     bestWeaponGradeLabel,
     normalExternalBonus,
