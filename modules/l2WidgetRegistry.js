@@ -170,7 +170,7 @@ const pendingActionBuffers = new Map();
 const ingestedSidecarKeys = new Set();
 /** @type {Map<string, string>} */
 const ingestedSidecarPayloads = new Map();
-const APPEND_ONLY_SIDECAR_WIDGET_IDS = new Set(['xiuzhen-chat-group']);
+const APPEND_ONLY_SIDECAR_WIDGET_IDS = new Set(['xiuzhen-chat-group', 'celestial-livestream', 'myriad-auction-pawn']);
 let actionSeq = 0;
 
 let globalDebugForceUnlock = false;

@@ -7,8 +7,10 @@ import { registerL2Widget } from '../l2WidgetRegistry.js';
 import bundledWidget0 from './daoqu-yudie.js';
 import bundledWidget1 from './feiyin-lingqi.js';
 import bundledWidget2 from './xiuzhen-chat-group.js';
+import bundledWidget3 from './celestial-livestream.js';
+import bundledWidget4 from './myriad-auction-pawn.js';
 
-export const BUNDLED_L2_WIDGET_IDS = ["daoqu-yudie","feiyin-lingqi","xiuzhen-chat-group"];
+export const BUNDLED_L2_WIDGET_IDS = ["daoqu-yudie","feiyin-lingqi","xiuzhen-chat-group","celestial-livestream","myriad-auction-pawn"];
 
 export function bootBundledL2Widgets() {
   const registered = [];
@@ -35,6 +37,22 @@ export function bootBundledL2Widgets() {
     }
   } catch (err) {
     console.warn('[DaoyuanMysticEye] Failed to register bundled L2Widget "xiuzhen-chat-group":', err);
+  }
+  try {
+    if (bundledWidget3) {
+      registerL2Widget(bundledWidget3);
+      registered.push("celestial-livestream");
+    }
+  } catch (err) {
+    console.warn('[DaoyuanMysticEye] Failed to register bundled L2Widget "celestial-livestream":', err);
+  }
+  try {
+    if (bundledWidget4) {
+      registerL2Widget(bundledWidget4);
+      registered.push("myriad-auction-pawn");
+    }
+  } catch (err) {
+    console.warn('[DaoyuanMysticEye] Failed to register bundled L2Widget "myriad-auction-pawn":', err);
   }
   return registered;
 }
