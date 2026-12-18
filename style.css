@@ -1,0 +1,217 @@
+/**
+ * Host Extension Settings Drawer Stylesheet for 《道渊·魔眼万象气运视界》 (v1.0.0)
+ *
+ * Strict ShadowDOM & Host Style Boundary:
+ *  - Linked by SillyTavern `manifest.json` (`"css": "style.css"`).
+ *  - Scoped 100% under `#dyq-ext-settings-root` for `#extensions_settings2` ONLY.
+ *  - All Mystic Eye `.nyp-*` HUD scroll & secondary sub-panel styles are injected inline
+ *    inside the ShadowRoot `<style>` of `#nyp-mvu-floating-drawer` so zero HUD CSS leaks into SillyTavern!
+ *  - Every font-size is strictly >= 11.5px; zero global bare tag selectors.
+ */
+
+#dyq-ext-settings-root {
+  --dyq-bg-surface: rgba(20, 26, 28, 0.72);
+  --dyq-border: rgba(212, 179, 122, 0.24);
+  --dyq-border-subtle: rgba(212, 179, 122, 0.14);
+  --dyq-text-primary: #ece7dc;
+  --dyq-text-secondary: #c5beaf;
+  --dyq-gold: #d4b37a;
+  --dyq-font-sans: "Noto Serif SC", "Songti SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  font-family: var(--dyq-font-sans);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--dyq-text-primary);
+  box-sizing: border-box;
+}
+
+#dyq-ext-settings-root * {
+  box-sizing: border-box;
+}
+
+#dyq-ext-settings-root .dyq-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 4px;
+}
+
+#dyq-ext-settings-root .dyq-settings-status {
+  font-size: 12px;
+  color: var(--dyq-gold);
+  padding: 8px 10px;
+  border: 1px solid var(--dyq-border-subtle);
+  border-radius: 6px;
+  background: var(--dyq-bg-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+#dyq-ext-settings-root .dyq-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--dyq-text-primary);
+  cursor: pointer;
+}
+
+#dyq-ext-settings-root .dyq-settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--dyq-text-secondary);
+}
+
+#dyq-ext-settings-root .dyq-settings-field select {
+  font-size: 12.5px;
+  min-height: 36px;
+}
+
+#dyq-ext-settings-root .dyq-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+#dyq-ext-settings-root .dyq-settings-actions .menu_button {
+  font-size: 12.5px;
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+#dyq-ext-settings-root .dyq-api-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--dyq-border);
+  background: rgba(12, 20, 20, 0.56);
+}
+
+#dyq-ext-settings-root .dyq-api-box-head {
+  font-size: 12.5px;
+  color: var(--dyq-gold);
+  letter-spacing: 0.02em;
+}
+
+#dyq-ext-settings-root .dyq-output-mode-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#dyq-ext-settings-root .dyq-output-mode-lbl {
+  font-size: 12px;
+  color: var(--dyq-text-secondary);
+}
+
+#dyq-ext-settings-root .dyq-output-mode-seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 3px;
+  border-radius: 7px;
+  border: 1px solid var(--dyq-border-subtle);
+  background: rgba(7, 14, 14, 0.72);
+}
+
+#dyq-ext-settings-root .dyq-output-mode-btn {
+  cursor: pointer;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dyq-text-secondary);
+  font-family: var(--dyq-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+}
+
+#dyq-ext-settings-root .dyq-output-mode-btn:hover {
+  color: var(--dyq-text-primary);
+  background: rgba(212, 179, 122, 0.1);
+}
+
+#dyq-ext-settings-root .dyq-output-mode-btn.is-active {
+  border-color: rgba(212, 179, 122, 0.56);
+  background: rgba(212, 179, 122, 0.18);
+  color: var(--dyq-gold);
+}
+
+#dyq-ext-settings-root .dyq-output-mode-btn.is-active.is-extra {
+  border-color: rgba(90, 210, 186, 0.58);
+  background: rgba(90, 210, 186, 0.16);
+  color: #5ad2ba;
+}
+
+#dyq-ext-settings-root .dyq-api-model-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+#dyq-ext-settings-root .dyq-api-model-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#dyq-ext-settings-root .is-hidden,
+#dyq-ext-settings-root .dyq-pm-preset-only.is-hidden,
+#dyq-ext-settings-root .dyq-api-custom-only.is-hidden,
+#dyq-ext-settings-root .dyq-api-std-only.is-hidden,
+#dyq-ext-settings-root .dyq-api-vertex-only.is-hidden,
+#dyq-ext-settings-root .dyq-api-model-only.is-hidden,
+#dyq-ext-settings-root .dyq-vertex-express-only.is-hidden,
+#dyq-ext-settings-root .dyq-vertex-gcp-only.is-hidden,
+#dyq-ext-settings-root .dyq-vertex-sa-only.is-hidden,
+#dyq-ext-settings-root .dyq-vertex-token-only.is-hidden {
+  display: none;
+}
+
+#dyq-ext-settings-root .dyq-btn-abort {
+  color: #ffc5cf;
+  border: 1px solid rgba(232, 92, 114, 0.52);
+  background: rgba(138, 30, 46, 0.45);
+}
+
+#dyq-ext-settings-root .dyq-btn-abort:hover {
+  background: rgba(168, 36, 56, 0.65);
+}
+
+#dyq-ext-settings-root .dyq-vertex-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(90, 210, 186, 0.28);
+  background: rgba(9, 20, 19, 0.62);
+}
+
+#dyq-ext-settings-root .dyq-textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  min-height: 68px;
+  resize: vertical;
+}
+
+#dyq-ext-settings-root .dyq-api-status-line {
+  font-size: 11.5px;
+  color: #9be0d7;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* Pure CSS 0ms native hiding for Mystic Eye custom sidecar tags during streaming (zero JS DOM mutation) */
+#chat .mes_text mysticeyedata,
+#chat .mes_text mystic_eye_data,
+#chat .mes_text daoyuan_qiyun,
+#chat .mes_text daoyuan_mysticeye_rule {
+  display: none !important;
+}

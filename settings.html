@@ -1,0 +1,261 @@
+<div id="dyq-ext-settings-root" class="inline-drawer dyq-settings-drawer">
+  <div class="inline-drawer-toggle inline-drawer-header">
+    <b>◈ 道渊 · 魔眼万象气运视界 (v1.3.0)</b>
+    <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+  </div>
+  <div class="inline-drawer-content dyq-settings-body">
+    <div class="dyq-settings-status" id="dyq-ext-live-status">
+      当前状态：待检测角色卡作用域 · 按需分片待命
+    </div>
+
+    <label class="checkbox_label dyq-settings-row" for="dyq-ext-enabled">
+      <input id="dyq-ext-enabled" type="checkbox" checked />
+      <span>启用魔眼万象悬浮窗与 S0/S1/S2 按需洞察联动</span>
+    </label>
+
+    <label class="checkbox_label dyq-settings-row" for="dyq-ext-purifier">
+      <input id="dyq-ext-purifier" type="checkbox" checked />
+      <span>非破坏式隐藏正文 &lt;MysticEyeData&gt; 协议块（保留原卡状态栏）</span>
+    </label>
+
+    <label class="checkbox_label dyq-settings-row" for="dyq-ext-portrait-sniff">
+      <input id="dyq-ext-portrait-sniff" type="checkbox" checked />
+      <span>自动嗅探原卡/本地立绘库并优先保留 .webp 无损原图</span>
+    </label>
+
+    <label class="checkbox_label dyq-settings-row" for="dyq-ext-debug-force-unlock">
+      <input id="dyq-ext-debug-force-unlock" type="checkbox" />
+      <span>调试强开全部二级扩展组件（仅跳过气运门控，仍遵循性别与灵宠过滤）</span>
+    </label>
+
+    <div class="dyq-settings-field">
+      <label for="dyq-ext-theme">新中式器物主题色阶</label>
+      <select id="dyq-ext-theme" class="text_pole">
+        <option value="pine-gold">青黛鎏金（道渊松烟）</option>
+        <option value="obsidian-gold">玄墨暗金（曜石古卷）</option>
+        <option value="jade-celestial">瑶池青玉（清冷仙道）</option>
+        <option value="crimson-lotus">合欢绛紫（魅影春思）</option>
+      </select>
+    </div>
+
+    <div class="dyq-settings-field">
+      <label for="dyq-ext-gender-filter">主角性别联动在场人物过滤策略（灵宠恒保留 · 性转女体自动豁免）</label>
+      <select id="dyq-ext-gender-filter" class="text_pole">
+        <option value="male-strict-female-bi" selected>男主严格 / 女主双性同屏（v0.28 推荐）</option>
+        <option value="opposite-only">异性过滤（男主仅看女修 · 女主看男修与道侣）</option>
+        <option value="female-only">仅看女修（含性转女体）</option>
+        <option value="all">全性别同屏展示</option>
+      </select>
+    </div>
+
+    <div class="dyq-settings-field">
+      <label for="dyq-ext-max-width">桌面端悬浮窗最大宽幅（手机端自动全屏自适应）</label>
+      <select id="dyq-ext-max-width" class="text_pole">
+        <option value="760">760px（紧凑双栏）</option>
+        <option value="860">860px（平衡宽幅）</option>
+        <option value="940" selected>940px（宽屏推荐）</option>
+        <option value="1020">1020px（超宽画卷）</option>
+      </select>
+    </div>
+
+    <div class="dyq-api-box">
+      <div class="dyq-api-box-head">
+        <b>🖼 主角默认图床立绘（男乾元 / 女坤泽 · 含三源容灾兜底）</b>
+      </div>
+
+      <div class="dyq-settings-field">
+        <label for="dyq-user-portrait-male">男性 User（乾元 / 未知性别默认）图床链接</label>
+        <input
+          id="dyq-user-portrait-male"
+          type="url"
+          class="text_pole"
+          placeholder="https://cdn.jsdelivr.net/gh/Huamuy/daoyuan-mystic-eye@user.img/user.man.png"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="dyq-settings-field">
+        <label for="dyq-user-portrait-female">女性 User（坤泽）图床链接</label>
+        <input
+          id="dyq-user-portrait-female"
+          type="url"
+          class="text_pole"
+          placeholder="https://cdn.jsdelivr.net/gh/Huamuy/daoyuan-mystic-eye@user.img/user.women.png"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="dyq-settings-actions">
+        <button type="button" id="dyq-user-portrait-reset" class="menu_button">
+          ↺ 恢复内置男女主角默认图床
+        </button>
+      </div>
+    </div>
+
+    <div class="dyq-api-box">
+      <div class="dyq-api-box-head">
+        <b>⚙ 独立模型天机解析 API（含 Vertex AI 原生直连）</b>
+      </div>
+
+      <div class="dyq-output-mode-field">
+        <span class="dyq-output-mode-lbl">侧车输出模式</span>
+        <div class="dyq-output-mode-seg" role="group" aria-label="侧车输出模式切换">
+          <button type="button" id="dyq-output-mode-main" class="dyq-output-mode-btn is-active" data-dyq-output-mode="main-chat" aria-pressed="true">✦ 随 AI 直出</button>
+          <button type="button" id="dyq-output-mode-extra" class="dyq-output-mode-btn" data-dyq-output-mode="extra-api" aria-pressed="false">⚡ 额外 API 输出</button>
+        </div>
+      </div>
+
+      <label class="checkbox_label dyq-settings-row" for="dyq-api-enabled">
+        <input id="dyq-api-enabled" type="checkbox" />
+        <span>启用插件内置独立解析通道</span>
+      </label>
+
+      <label class="checkbox_label dyq-settings-row" for="dyq-api-auto-parse">
+        <input id="dyq-api-auto-parse" type="checkbox" />
+        <span>当最新楼层缺少 &lt;MysticEyeData&gt; 侧车数据时自动静默补全</span>
+      </label>
+
+      <div class="dyq-settings-field">
+        <label for="dyq-api-provider">解析接口通道</label>
+        <select id="dyq-api-provider" class="text_pole">
+          <option value="st-native">酒馆原生静默通道（TavernHelper.generateRaw）</option>
+          <option value="openai">OpenAI 兼容自定义端点（/v1/chat/completions）</option>
+          <option value="gemini">Gemini 原生接口（/v1beta/models:generateContent）</option>
+          <option value="vertex">Google Vertex AI 原生接口（generateContent）</option>
+        </select>
+      </div>
+
+      <div class="dyq-settings-field dyq-api-std-only">
+        <label for="dyq-api-base-url">自定义接口地址 Base URL（自动智能去重 /v1 尾缀）</label>
+        <input id="dyq-api-base-url" type="url" class="text_pole" placeholder="如 https://api.openai.com/v1 或反代根地址" autocomplete="off" />
+      </div>
+
+      <div class="dyq-settings-field dyq-api-std-only">
+        <label for="dyq-api-key">API Key（严格仅存客户端本地扩展配置，绝不导出或打印）</label>
+        <input id="dyq-api-key" type="password" class="text_pole" placeholder="sk-... / AIza..." autocomplete="new-password" />
+      </div>
+
+      <!-- Google Vertex AI Native Fields -->
+      <div class="dyq-vertex-panel dyq-api-vertex-only is-hidden">
+        <div class="dyq-settings-field">
+          <label for="dyq-vertex-mode">Vertex AI 接入模式</label>
+          <select id="dyq-vertex-mode" class="text_pole">
+            <option value="express">Express 模式（API Key）</option>
+            <option value="gcp">标准 GCP 项目模式（Project ID + Region）</option>
+          </select>
+        </div>
+
+        <div class="dyq-settings-field dyq-vertex-express-only">
+          <label for="dyq-vertex-express-key">Vertex Express API Key（本地留存）</label>
+          <input id="dyq-vertex-express-key" type="password" class="text_pole" placeholder="AQ.Ab8RN6... 或 Vertex API Key" autocomplete="new-password" />
+        </div>
+
+        <div class="dyq-settings-field dyq-vertex-gcp-only">
+          <label for="dyq-vertex-project-id">GCP Project ID</label>
+          <input id="dyq-vertex-project-id" type="text" class="text_pole" placeholder="my-gcp-project-id" autocomplete="off" />
+        </div>
+
+        <div class="dyq-settings-field dyq-vertex-gcp-only">
+          <label for="dyq-vertex-location">Vertex Location（新版模型默认推荐 global）</label>
+          <input id="dyq-vertex-location" type="text" class="text_pole" value="global" placeholder="global / us-central1 / asia-northeast1" autocomplete="off" />
+        </div>
+
+        <div class="dyq-settings-field dyq-vertex-gcp-only">
+          <label for="dyq-vertex-auth-type">GCP 鉴权方式</label>
+          <select id="dyq-vertex-auth-type" class="text_pole">
+            <option value="service-account">Service Account JSON（本地 WebCrypto 自动换 Bearer Token）</option>
+            <option value="access-token">OAuth2 Access Token（手动填入 ya29...）</option>
+          </select>
+        </div>
+
+        <div class="dyq-settings-field dyq-vertex-sa-only">
+          <label for="dyq-vertex-sa-json">Service Account JSON（绝不导出或打印）</label>
+          <textarea id="dyq-vertex-sa-json" class="text_pole dyq-textarea" rows="3" placeholder='{"type":"service_account","project_id":"...","private_key":"...","client_email":"..."}'></textarea>
+        </div>
+
+        <div class="dyq-settings-field dyq-vertex-token-only">
+          <label for="dyq-vertex-access-token">OAuth2 Access Token</label>
+          <input id="dyq-vertex-access-token" type="password" class="text_pole" placeholder="ya29.a0..." autocomplete="new-password" />
+        </div>
+
+        <div class="dyq-settings-field">
+          <label for="dyq-vertex-base-url">自定义原生 Vertex 反代根域名（留空直连 Google 官方）</label>
+          <input id="dyq-vertex-base-url" type="url" class="text_pole" placeholder="https://aiplatform.googleapis.com" autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="dyq-settings-field dyq-api-model-only">
+        <label for="dyq-api-model">目标模型名称（可一键拉取或手填）</label>
+        <div class="dyq-api-model-row">
+          <input id="dyq-api-model" type="text" class="text_pole" list="dyq-api-model-list" placeholder="如 gemini-2.5-flash / deepseek-chat" autocomplete="off" />
+          <datalist id="dyq-api-model-list"></datalist>
+          <button type="button" id="dyq-api-fetch-models" class="menu_button">拉取模型</button>
+        </div>
+      </div>
+
+      <div class="dyq-settings-field">
+        <label for="dyq-api-timeout">推理超时上限（秒，默认 180 秒以兼容长思考链）</label>
+        <input id="dyq-api-timeout" type="number" min="15" max="600" value="180" class="text_pole" />
+      </div>
+
+      <div class="dyq-settings-actions">
+        <button type="button" id="dyq-api-test" class="menu_button">测试连通</button>
+        <button type="button" id="dyq-api-run-now" class="menu_button">立即推演当层洞察</button>
+        <button type="button" id="dyq-api-abort" class="menu_button dyq-btn-abort is-hidden">⏹ 中止请求</button>
+      </div>
+      <div class="dyq-api-status-line" id="dyq-api-status-line">
+        独立解析通道待命 · 全局 JS 桥接：window.DaoyuanMysticEye
+      </div>
+    </div>
+
+    <div class="dyq-api-box">
+      <div class="dyq-api-box-head">
+        <b>📜 提示词与酒馆预设联动（完整条目栈请在悬浮窗「⚙ 枢机」编辑）</b>
+      </div>
+
+      <div class="dyq-settings-field">
+        <label for="dyq-pm-mode">提示词编排模式</label>
+        <select id="dyq-pm-mode" class="text_pole">
+          <option value="builtin-stack">模式 1：内置条目栈（默认 · 自定义顺序与 @D 深度）</option>
+          <option value="st-preset-inherit">模式 2：酒馆预设·破限继承（跨通道生效）</option>
+          <option value="st-preset-native-pipeline">模式 3：酒馆预设·原生管线（零覆盖）</option>
+        </select>
+      </div>
+
+      <div id="dyq-pm-preset-target-wrap" class="dyq-settings-field dyq-pm-preset-only is-hidden">
+        <label for="dyq-pm-preset-target">酒馆预设目标（模式 2 / 模式 3 生效）</label>
+        <select id="dyq-pm-preset-target" class="text_pole">
+          <option value="in_use">当前酒馆启用预设 (in_use)</option>
+        </select>
+      </div>
+
+      <label class="checkbox_label dyq-settings-row" for="dyq-pm-suppress-main">
+        <input id="dyq-pm-suppress-main" type="checkbox" checked />
+        <span>启用独立 API 时自动抑制主对话核心协议（保留自定义条目）</span>
+      </label>
+
+      <div class="dyq-settings-actions">
+        <button type="button" id="dyq-pm-open-hub" class="menu_button">打开悬浮窗提示词管理器</button>
+        <button type="button" id="dyq-pm-reset-core" class="menu_button">恢复默认核心条目</button>
+      </div>
+      <div class="dyq-api-status-line" id="dyq-pm-status-line">
+        内置条目栈就绪 · 默认以 user 收尾兼容 Gemini 3.6+/4 与 Vertex AI
+      </div>
+    </div>
+
+    <div class="dyq-settings-actions">
+      <button type="button" id="dyq-ext-toggle-hud" class="menu_button">
+        展开 / 收起魔眼视界
+      </button>
+      <button type="button" id="dyq-ext-reprocess-vars" class="menu_button">
+        ⟳ 重新处理最新楼层变量
+      </button>
+      <button type="button" id="dyq-ext-reset-coords" class="menu_button">
+        重置手机/电脑悬浮坐标
+      </button>
+      <button type="button" id="dyq-ext-rescan-portraits" class="menu_button">
+        同步 / 重扫立绘库
+      </button>
+    </div>
+  </div>
+</div>
