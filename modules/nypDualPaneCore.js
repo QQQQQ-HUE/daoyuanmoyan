@@ -385,7 +385,19 @@ export function renderUserAstrolabeInstrument(opts, esc = escapeNypHtml) {
     burstNotes.unshift('凡人锁：境界DC:0 时功法与灵根加成为 0');
   }
 
+  const tickCoords = [
+    [112, 30, 112, 27], [136.7, 40.3, 138.9, 38.1],
+    [147, 65, 150, 65], [136.7, 89.7, 138.9, 91.9],
+    [112, 100, 112, 103], [87.3, 89.7, 85.1, 91.9],
+    [77, 65, 74, 65], [87.3, 40.3, 85.1, 38.1],
+  ];
+  const tickLinesSvg = tickCoords
+    .map(([x1, y1, x2, y2]) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(226,194,133,0.44)" stroke-width="0.9"/>`)
+    .join('');
+
   return `<div class="nyp-astrolabe-cabin nyp-hd-calculator" role="region" aria-label="天道有效DC核算器">
+    <span class="nyp-astro-corner is-tl" aria-hidden="true"></span>
+    <span class="nyp-astro-corner is-br" aria-hidden="true"></span>
     <div class="nyp-astro-top-row">
       <div class="nyp-astro-dc-stack">
         <div class="nyp-astro-dual-track">
@@ -401,16 +413,24 @@ export function renderUserAstrolabeInstrument(opts, esc = escapeNypHtml) {
       </div>
       <div class="nyp-astrolabe-svg-wrap" title="四维天道星盘：${esc(powerStr)} · ${esc(slotStr)} · ${esc(cultStr)} · ${esc(antiLabel)}">
         <svg class="nyp-astrolabe-svg" viewBox="0 0 224 130" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-          <circle cx="${cx}" cy="${cy}" r="35" fill="rgba(10,20,18,0.52)" stroke="rgba(226,194,133,0.46)" stroke-width="0.9"/>
+          <defs>
+            <radialGradient id="nypAstroPolyGrad" cx="50%" cy="50%" r="60%">
+              <stop offset="0%" stop-color="${jade}" stop-opacity="0.34"/>
+              <stop offset="70%" stop-color="${gold}" stop-opacity="0.18"/>
+              <stop offset="100%" stop-color="${gold}" stop-opacity="0.08"/>
+            </radialGradient>
+          </defs>
+          <circle cx="${cx}" cy="${cy}" r="35" fill="rgba(10,20,18,0.56)" stroke="rgba(226,194,133,0.48)" stroke-width="0.95"/>
           <circle cx="${cx}" cy="${cy}" r="25" fill="none" stroke="rgba(226,194,133,0.22)" stroke-width="0.7" stroke-dasharray="2.5 2.5"/>
-          <circle cx="${cx}" cy="${cy}" r="14" fill="none" stroke="rgba(226,194,133,0.22)" stroke-width="0.7"/>
-          <polygon points="112,30 137,40 147,65 137,90 112,100 87,90 77,65 87,40" fill="none" stroke="rgba(226,194,133,0.16)" stroke-width="0.65"/>
+          <circle cx="${cx}" cy="${cy}" r="14" fill="none" stroke="rgba(90,210,186,0.24)" stroke-width="0.75"/>
+          <polygon points="112,30 137,40 147,65 137,90 112,100 87,90 77,65 87,40" fill="none" stroke="rgba(226,194,133,0.18)" stroke-width="0.65"/>
+          ${tickLinesSvg}
           <line x1="112" y1="28" x2="112" y2="102" stroke="rgba(226,194,133,0.26)" stroke-width="0.75"/>
           <line x1="75" y1="65" x2="149" y2="65" stroke="rgba(226,194,133,0.26)" stroke-width="0.75"/>
-          <polygon points="${cx},${topY} ${rightX},${cy} ${cx},${bottomY} ${leftX},${cy}" fill="${jade}" fill-opacity="0.20" stroke="${gold}" stroke-width="1.35" stroke-linejoin="round"/>
-          <circle cx="${cx}" cy="${topY}" r="2.2" fill="${gold}"/><circle cx="${rightX}" cy="${cy}" r="2.2" fill="${gold}"/>
-          <circle cx="${cx}" cy="${bottomY}" r="2.2" fill="${gold}"/><circle cx="${leftX}" cy="${cy}" r="2.2" fill="${jade}"/>
-          <circle cx="${cx}" cy="${cy}" r="2.2" fill="${gold}"/>
+          <polygon points="${cx},${topY} ${rightX},${cy} ${cx},${bottomY} ${leftX},${cy}" fill="url(#nypAstroPolyGrad)" stroke="${gold}" stroke-width="1.4" stroke-linejoin="round"/>
+          <circle cx="${cx}" cy="${topY}" r="2.3" fill="${gold}"/><circle cx="${rightX}" cy="${cy}" r="2.3" fill="${gold}"/>
+          <circle cx="${cx}" cy="${bottomY}" r="2.3" fill="${gold}"/><circle cx="${leftX}" cy="${cy}" r="2.3" fill="${jade}"/>
+          <circle cx="${cx}" cy="${cy}" r="2.4" fill="${gold}"/>
           <text x="${cx}" y="17" text-anchor="middle" fill="#EEF2EC" font-size="12" font-weight="600">${esc(powerStr)}</text>
           <text x="154" y="69" text-anchor="start" fill="#E2C285" font-size="12" font-weight="600">${esc(slotStr)}</text>
           <text x="${cx}" y="120" text-anchor="middle" fill="#9EB5B0" font-size="12" font-weight="600">${esc(cultStr)}</text>
@@ -427,6 +447,15 @@ export function renderUserAstrolabeInstrument(opts, esc = escapeNypHtml) {
     </div>
   </div>`;
 }
+
+const EQUIP_SUMMARY_SVG = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 19 L18 6 L19.5 4.5 L15.5 6 L4 17.5 Z" stroke="#E2C285"/><path d="M13 15 L19 19 M19 5 L15 11" stroke="#5AD2BA" stroke-linecap="round"/><path d="M6.5 14.5 L9.5 17.5" stroke="#E2C285" stroke-width="2" stroke-linecap="round"/></svg>`;
+
+const EQUIP_ZONE_SVGS = {
+  main: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true"><path d="M4.5 19.5 L19 5 L17 9.5 L7.5 19 Z" stroke="#E2C285" stroke-width="1.6" fill="rgba(226,194,133,0.18)"/><path d="M6.5 13.5 L10.5 17.5" stroke="#F6E3BA" stroke-width="2" stroke-linecap="round"/><circle cx="17.5" cy="6.5" r="1.4" fill="#5AD2BA"/></svg>`,
+  armor: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true"><path d="M12 3 L19 6.2 L18 12.8 C17.3 16.8 14.8 19.4 12 21 C9.2 19.4 6.7 16.8 6 12.8 L5 6.2 Z" stroke="#5AD2BA" stroke-width="1.6" fill="rgba(90,210,186,0.15)"/><path d="M12 7.5 L12 16 M8.8 10.5 L15.2 10.5" stroke="#E2C285" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  accessory: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true"><polygon points="12,3 18.4,5.6 21,12 18.4,18.4 12,21 5.6,18.4 3,12 5.6,5.6" stroke="#B29DF2" stroke-width="1.55" fill="rgba(178,157,242,0.14)"/><circle cx="12" cy="12" r="3.4" stroke="#E2C285" stroke-width="1.4"/></svg>`,
+  trump: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true"><rect x="7" y="3.5" width="10" height="17" rx="2" stroke="#F29A68" stroke-width="1.55" fill="rgba(242,154,104,0.14)"/><path d="M13 7.5 L9.8 12.2 H12.6 L11.2 16.5 L14.5 11.8 H11.8 Z" fill="#FDE9C9"/></svg>`,
+};
 
 export function renderUserEquipmentCabin(heavenlyDao, openState = true, esc = escapeNypHtml) {
   const hd = heavenlyDao || {};
@@ -525,7 +554,7 @@ export function renderUserEquipmentCabin(heavenlyDao, openState = true, esc = es
           }`
         : `<button type="button" class="nyp-equip-toggle-btn is-equipped" data-equip-toggle="${esc(item.name)}" data-equip-next="unequip" title="卸下后不再计入有效 DC">卸下</button>`;
 
-    return `<div class="nyp-equip-row is-primary" data-equip-id="${esc(item.id)}">
+    return `<div class="nyp-equip-row is-primary is-slot-${esc(def.key)}" data-equip-id="${esc(item.id)}">
       <div class="nyp-equip-row-top">
         <div class="nyp-equip-row-title">
           <span class="nyp-equip-name">${esc(item.name)}</span>
@@ -557,13 +586,13 @@ export function renderUserEquipmentCabin(heavenlyDao, openState = true, esc = es
       const emptyHtml = Array.from({ length: emptyCount })
         .map(
           (_, idx) =>
-            `<div class="nyp-equip-slot-empty"><span>[${esc(def.title)} · 格${items.length + idx + 1}/${def.capacity}] ${esc(def.emptyText)}</span></div>`
+            `<div class="nyp-equip-slot-empty"><span class="nyp-equip-slot-empty-txt">[${esc(def.title)} · 格${items.length + idx + 1}/${def.capacity}] ${esc(def.emptyText)}</span></div>`
         )
         .join('');
 
-      return `<div class="nyp-equip-group">
+      return `<div class="nyp-equip-group is-zone-${esc(def.key)}">
         <div class="nyp-equip-group-head">
-          <span class="nyp-equip-group-title">${esc(def.zone)} · ${esc(def.title)}（${items.length}/${def.capacity} 格）</span>
+          <span class="nyp-equip-group-title"><span class="nyp-equip-zone-ico" aria-hidden="true">${EQUIP_ZONE_SVGS[def.key] || ''}</span><span>${esc(def.zone)} · ${esc(def.title)}（${items.length}/${def.capacity} 格）</span></span>
           <span class="nyp-equip-group-rule">${esc(def.key === 'main' ? `合计 +${mainArtifactBonus} DC` : def.key === 'armor' ? `护体 +${armorDcBonus} DC` : def.key === 'accessory' ? '词条+辅物上限5' : '战时触发·不占常规DC')}</span>
         </div>
         <div class="nyp-equip-group-list">${occupiedHtml}${emptyHtml}</div>
@@ -620,7 +649,7 @@ export function renderUserEquipmentCabin(heavenlyDao, openState = true, esc = es
 
   return `<details class="nyp-equip-cabin nyp-l2-subfold" data-subfold="equipment"${openState ? ' open' : ''}>
     <summary>
-      <span>⚔ 随身装备栏（已装 ${equippedSlotCount}/${totalSlotCapacity} 格 · <b>装备 DC +${equipmentDcBonus}</b> · 气息:${esc(visibleAuraSummary)}）</span>
+      <span class="nyp-equip-sum-title"><span class="nyp-equip-sum-ico" aria-hidden="true">${EQUIP_SUMMARY_SVG}</span><span>随身装备栏（已装 ${equippedSlotCount}/${totalSlotCapacity} 格 · <b>装备 DC +${equipmentDcBonus}</b> · 气息:${esc(visibleAuraSummary)}）</span></span>
       <span class="nyp-qy-chev">▾</span>
     </summary>
     <div class="nyp-equip-body">

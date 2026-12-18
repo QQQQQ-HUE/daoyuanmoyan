@@ -91,6 +91,8 @@ import {
 
 const HOST_STYLE_ID = 'nyp-mvu-floating-host-style';
 
+const HUD_BRAND_CREST_SVG = `<svg class="nyp-hud-crest-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true"><path d="M12 3.5 L20.5 12 L12 20.5 L3.5 12 Z" stroke="#E2C285" stroke-width="1.35" fill="rgba(226,194,133,0.10)"/><path d="M5.5 12 Q12 6.8 18.5 12 Q12 17.2 5.5 12 Z" stroke="#5AD2BA" stroke-width="1.25" fill="rgba(90,210,186,0.12)"/><circle cx="12" cy="12" r="2.2" fill="#E2C285"/></svg>`;
+
 function escapeHtml(val) {
   return String(val ?? '')
     .replace(/&/g, '&amp;')
@@ -527,6 +529,16 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
       : 'desktop';
   }
 
+  function isTabletViewport(mode = getDeviceMode()) {
+    if (mode === 'mobile') return false;
+    const { vw } = getBoundsMetrics();
+    const coarseOrNoHover = Boolean(
+      win?.matchMedia?.('(pointer: coarse)')?.matches ||
+      win?.matchMedia?.('(hover: none)')?.matches
+    );
+    return vw >= 641 && vw <= 1366 && (coarseOrNoHover || vw <= 1180);
+  }
+
   function clampCoords(left, top, elW, elH, pad = 8) {
     const { vw, vh } = getBoundsMetrics();
     const safeLeft = Math.max(pad, Math.min(Math.max(pad, vw - elW - pad), left));
@@ -560,14 +572,19 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
   function getDrawerTargetMetrics(mode, settings) {
     const { vw, vh } = getBoundsMetrics();
     const isMob = mode === 'mobile';
+    const isTablet = isTabletViewport(mode);
     const maxDeskW = Math.max(760, Number(settings?.hudMaxWidthPx) || 940);
     const hudW = isMob
       ? Math.max(300, Math.round(vw * 0.94))
-      : Math.min(Math.round(vw * (embedded ? 0.94 : 0.86)), maxDeskW);
+      : isTablet
+        ? Math.min(Math.round(vw * (embedded ? 0.96 : 0.92)), Math.max(maxDeskW, vw >= 1024 ? 1080 : 960))
+        : Math.min(Math.round(vw * (embedded ? 0.94 : 0.88)), Math.max(maxDeskW, vw >= 1440 ? 1120 : maxDeskW));
     const maxH = isMob
-      ? Math.min(Math.round(vh * (embedded ? 0.92 : 0.80)), 620)
-      : Math.min(Math.round(vh * (embedded ? 0.90 : 0.82)), 680);
-    return { hudW, maxH, isMob };
+      ? Math.min(Math.round(vh * (embedded ? 0.92 : 0.84)), 700)
+      : isTablet
+        ? Math.min(Math.round(vh * (embedded ? 0.92 : 0.86)), 840)
+        : Math.min(Math.round(vh * (embedded ? 0.90 : 0.84)), 780);
+    return { hudW, maxH, isMob, isTablet };
   }
 
   function getSafeDrawerCoords(mode, hudW, maxH, settings) {
@@ -602,10 +619,13 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
     }
 
     const isMob = mode === 'mobile';
+    const isTablet = isTabletViewport(mode);
     floatingOrbEl.classList.toggle('is-mobile-mode', isMob);
     floatingOrbEl.classList.toggle('is-desktop-mode', !isMob);
+    floatingOrbEl.classList.toggle('is-tablet-mode', isTablet);
     floatingDrawerEl.classList.toggle('is-mobile-mode', isMob);
     floatingDrawerEl.classList.toggle('is-desktop-mode', !isMob);
+    floatingDrawerEl.classList.toggle('is-tablet-mode', isTablet);
 
     if (isMob) {
       // Mobile-only visualViewport CSS custom properties (strictly isolated from desktop)
@@ -1083,13 +1103,15 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
     }
 
     const isStacked = wantsStack && subModalStack.length >= 1;
-    const isMobileNow = getDeviceMode() === 'mobile';
+    const devModeNow = getDeviceMode();
+    const isMobileNow = devModeNow === 'mobile';
+    const isTabletNow = isTabletViewport(devModeNow);
     subModalSeq += 1;
     const modalId = `sm_${subModalSeq}`;
 
     const titleText = String(opts.title || '组件详情').trim() || '组件详情';
     const mask = doc.createElement('div');
-    mask.className = `nyp-widget-submodal-mask${isStacked ? ' is-stacked' : ''}${isMobileNow ? ' is-mobile-mode' : ''}`;
+    mask.className = `nyp-widget-submodal-mask${isStacked ? ' is-stacked' : ''}${isMobileNow ? ' is-mobile-mode' : ''}${isTabletNow ? ' is-tablet-mode' : ''}`;
     mask.setAttribute('data-widget-submodal', String(opts.widgetId || ''));
     mask.setAttribute('data-submodal-depth', isStacked ? '2' : '1');
     mask.setAttribute('data-submodal-id', modalId);
@@ -4531,6 +4553,7 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
     const portraitRev = pm ? pm.getPortraitRevision() : (snap.portraitRev || 0);
     const mode = getDeviceMode();
     const isMobile = mode === 'mobile';
+    const isTablet = isTabletViewport(mode);
 
     // Sync initial open/minimized state from host settings on first real ST mount
     if (!embedded && lastDeviceMode === null) {
@@ -5097,7 +5120,7 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
     const topBarHtml = isMobile
       ? `<div class="nyp-hud-bar is-mobile-bar" data-role="hud-drag-bar">
           <div class="nyp-hud-row1">
-            <div class="nyp-hud-title" title="道渊·魔眼视界"><span class="nyp-hud-title-brand">◈ 魔眼视界</span></div>
+            <div class="nyp-hud-title" title="道渊·魔眼视界"><span class="nyp-hud-title-brand">${HUD_BRAND_CREST_SVG}<span>魔眼视界</span></span></div>
             <div class="nyp-hud-ops">
               ${outputModeBtnHtml}
               ${apiHubBtnHtml}
@@ -5106,8 +5129,8 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
           </div>
           <div class="nyp-hud-row2" title="${escapeHtml(`${compactMobileFloor} · ${metaTitlePlain}`)}"><span class="nyp-hud-floor-tag is-row2-floor" data-no-drag="1" title="已自动锁定最新有效楼层状态">${escapeHtml(compactMobileFloor)}</span><span class="nyp-meta-sep">·</span>${metaSegmentsHtml}</div>
         </div>`
-      : `<div class="nyp-hud-bar is-desktop-bar" data-role="hud-drag-bar">
-          <div class="nyp-hud-title"><span class="nyp-hud-title-brand">◈ 道渊·魔眼视界</span><span class="nyp-hud-meta" title="${escapeHtml(metaTitlePlain)}">${metaSegmentsHtml}</span></div>
+      : `<div class="nyp-hud-bar is-desktop-bar${isTablet ? ' is-tablet-mode' : ''}" data-role="hud-drag-bar">
+          <div class="nyp-hud-title"><span class="nyp-hud-title-brand">${HUD_BRAND_CREST_SVG}<span>道渊·魔眼视界</span></span><span class="nyp-hud-meta" title="${escapeHtml(metaTitlePlain)}">${metaSegmentsHtml}</span></div>
           <div class="nyp-hud-ops">
             <span class="nyp-hud-floor-tag" data-no-drag="1" title="已自动锁定最新有效楼层状态">${escapeHtml(floorTag)}</span>
             ${outputModeBtnHtml}
@@ -5159,8 +5182,8 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
     shadowRoot.innerHTML = `<style>${shadowCss}</style>
       <div class="nyp-hud-shell">
         ${topBarHtml}
-        <div class="nyp-hud-scroll${isMobile ? ' is-mobile-mode' : ''}">
-          <div class="nyp-wrap is-hud-mode ${isMobile ? 'is-mobile-mode' : 'is-desktop-mode'}" data-nyp-hud-sig="${escapeHtml(nextSig)}">
+        <div class="nyp-hud-scroll${isMobile ? ' is-mobile-mode' : ''}${isTablet ? ' is-tablet-mode' : ''}">
+          <div class="nyp-wrap is-hud-mode ${isMobile ? 'is-mobile-mode' : 'is-desktop-mode'}${isTablet ? ' is-tablet-mode' : ''}" data-nyp-hud-sig="${escapeHtml(nextSig)}">
             <div class="nyp-body">
               <div class="nyp-stage" data-device-mode="${mode}">
                 ${hudBleedHtml}

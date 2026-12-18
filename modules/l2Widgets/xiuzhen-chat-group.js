@@ -772,7 +772,7 @@ const resolveGroupSealText = (stat) => {
 
 export default {
   id: 'xiuzhen-chat-group',
-  version: '1.2.1',
+  version: '1.2.2',
   title: '诸天聊天群',
   icon: '💬',
   side: 'user',
@@ -788,16 +788,16 @@ export default {
       min-width: 0;
     }
 
-    /* Self-contained Big-Screen wide modal card inside ShadowRoot (Desktop only)
+    /* Self-contained Big-Screen wide modal card inside ShadowRoot (Desktop & iPad)
        Note: hudRenderer appends .nyp-widget-submodal-mask as a sibling of .nyp-wrap.is-desktop-mode inside .nyp-hud-scroll */
     .nyp-wrap.is-desktop-mode ~ .nyp-widget-submodal-mask[data-widget-submodal="xiuzhen-chat-group-bigscreen"] .nyp-widget-submodal-card,
     .nyp-wrap.is-desktop-mode ~ .nyp-widget-submodal-mask[data-widget-submodal="xiuzhen-chat-group"][data-xzcg-bigscreen="1"] .nyp-widget-submodal-card,
     .is-desktop-mode .nyp-widget-submodal-mask[data-widget-submodal="xiuzhen-chat-group-bigscreen"] .nyp-widget-submodal-card,
     .is-desktop-mode .nyp-widget-submodal-mask[data-widget-submodal="xiuzhen-chat-group"][data-xzcg-bigscreen="1"] .nyp-widget-submodal-card {
-      width: min(96%, 880px);
-      max-width: 880px;
-      height: min(90%, 620px);
-      max-height: 90%;
+      width: min(96%, 1040px);
+      max-width: 1040px;
+      height: min(92%, 740px);
+      max-height: 92%;
     }
     .nyp-wrap.is-desktop-mode ~ .nyp-widget-submodal-mask[data-widget-submodal="xiuzhen-chat-group"][data-xzcg-bigscreen="1"] .nyp-widget-submodal-body,
     .is-desktop-mode .nyp-widget-submodal-mask[data-widget-submodal="xiuzhen-chat-group"][data-xzcg-bigscreen="1"] .nyp-widget-submodal-body {
@@ -824,10 +824,13 @@ export default {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      padding: 8px;
+      padding: 9px;
       border-radius: 10px;
-      border: 1px solid var(--nyp-border, rgba(226, 194, 133, 0.28));
-      background: linear-gradient(180deg, var(--nyp-bg1, rgba(13, 31, 29, 0.96)) 0%, var(--nyp-bg2, rgba(8, 20, 19, 0.98)) 100%);
+      border: 1px solid var(--nyp-border, rgba(226, 194, 133, 0.30));
+      background:
+        radial-gradient(ellipse 72% 40% at 15% 0%, rgba(226, 194, 133, 0.08) 0%, transparent 70%),
+        linear-gradient(180deg, var(--nyp-bg1, rgba(13, 31, 29, 0.96)) 0%, var(--nyp-bg2, rgba(8, 20, 19, 0.98)) 100%);
+      box-shadow: inset 0 1px 0 rgba(246, 226, 184, 0.14), 0 6px 18px rgba(0, 0, 0, 0.28);
       color: var(--nyp-ivory, var(--nyp-text-main, #ebe6dd));
       font-size: 12.5px;
       line-height: 1.5;
@@ -839,6 +842,7 @@ export default {
       padding: 0;
       border: none;
       background: transparent;
+      box-shadow: none;
       gap: 10px;
     }
 
@@ -849,8 +853,10 @@ export default {
       justify-content: space-between;
       gap: 8px;
       flex-wrap: wrap;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--nyp-topbar-border, rgba(226, 194, 133, 0.18));
+      padding: 4px 6px 7px;
+      border-radius: 8px 8px 0 0;
+      background: linear-gradient(90deg, rgba(226, 194, 133, 0.08) 0%, rgba(90, 210, 186, 0.04) 65%, transparent 100%);
+      border-bottom: 1px solid var(--nyp-topbar-border, rgba(226, 194, 133, 0.22));
     }
     .dyw-xzcg-brand {
       display: flex;
@@ -858,7 +864,19 @@ export default {
       gap: 6px;
       flex-wrap: wrap;
     }
+    .dyw-xzcg-crest {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(145deg, rgba(226, 194, 133, 0.18), rgba(90, 210, 186, 0.10));
+      border: 1px solid rgba(226, 194, 133, 0.36);
+      flex-shrink: 0;
+    }
     .dyw-xzcg-title {
+      font-family: "Noto Serif SC", "Songti SC", serif;
       font-size: 15px;
       font-weight: 700;
       color: var(--nyp-gold, #f6e3ba);
@@ -1085,18 +1103,33 @@ export default {
     .dyw-xzcg-feed {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
       width: 100%;
       max-height: 290px;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 4px 2px;
+      padding: 4px 3px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(226, 194, 133, 0.34) transparent;
+    }
+    .dyw-xzcg-feed::-webkit-scrollbar,
+    .dyw-xzcg-subview::-webkit-scrollbar,
+    .dyw-xzcg-big-col::-webkit-scrollbar,
+    .dyw-xzcg-roster-drawer::-webkit-scrollbar {
+      width: 5px;
+    }
+    .dyw-xzcg-feed::-webkit-scrollbar-thumb,
+    .dyw-xzcg-subview::-webkit-scrollbar-thumb,
+    .dyw-xzcg-big-col::-webkit-scrollbar-thumb,
+    .dyw-xzcg-roster-drawer::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: rgba(226, 194, 133, 0.34);
     }
     .dyw-xzcg.is-big-shell .dyw-xzcg-feed {
       flex: 1 1 auto;
       max-height: none;
       min-height: 0;
-      padding-right: 4px;
+      padding-right: 5px;
     }
 
     /* Message Row */
@@ -1114,10 +1147,12 @@ export default {
       width: 38px;
       height: 38px;
       border-radius: 50%;
-      border: 1.5px solid var(--nyp-border, rgba(226, 194, 133, 0.56));
+      border: 1.5px solid var(--nyp-border, rgba(226, 194, 133, 0.62));
+      box-shadow: 0 0 0 2px rgba(9, 18, 16, 0.85), 0 3px 10px rgba(0, 0, 0, 0.35);
       background: radial-gradient(circle at 30% 25%, var(--nyp-bg2, #244842) 0%, var(--nyp-bg1, #102320) 100%);
       color: var(--nyp-gold, #f6e2b8);
-      font-size: 14px;
+      font-family: "Noto Serif SC", serif;
+      font-size: 14.5px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
@@ -1125,6 +1160,11 @@ export default {
       cursor: pointer;
       overflow: hidden;
       padding: 0;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .dyw-xzcg-avatar:hover {
+      transform: scale(1.05);
+      border-color: var(--nyp-gold, #f6e2b8);
     }
     .dyw-xzcg-avatar img {
       width: 100%;
@@ -1174,21 +1214,23 @@ export default {
     /* Xuan-paper Cream Bubble & Hero Pine-Gold Bubble */
     .dyw-xzcg-bubble {
       max-width: 100%;
-      padding: 8px 11px;
+      padding: 8px 12px;
       border-radius: 4px 12px 12px 12px;
-      background: linear-gradient(180deg, #f3e6cc 0%, #e7d5b2 100%);
-      border: 1px solid rgba(217, 178, 110, 0.72);
+      background: linear-gradient(180deg, #f5ead2 0%, #e8d6b4 100%);
+      border: 1px solid rgba(217, 178, 110, 0.78);
+      box-shadow: inset 0 1px 0 rgba(255, 252, 240, 0.65), 0 3px 10px rgba(0, 0, 0, 0.22);
       color: #241b12;
       font-size: 12.5px;
       font-weight: 500;
-      line-height: 1.5;
+      line-height: 1.54;
       word-break: break-word;
       overflow-wrap: anywhere;
     }
     .dyw-xzcg-msg.is-self .dyw-xzcg-bubble {
       border-radius: 12px 4px 12px 12px;
       background: linear-gradient(180deg, var(--nyp-card, rgba(31, 68, 60, 0.96)) 0%, var(--nyp-bg2, rgba(19, 46, 41, 0.98)) 100%);
-      border-color: var(--nyp-border, rgba(226, 194, 133, 0.45));
+      border-color: var(--nyp-border, rgba(226, 194, 133, 0.48));
+      box-shadow: inset 0 1px 0 rgba(246, 226, 184, 0.14), 0 3px 10px rgba(0, 0, 0, 0.25);
       color: var(--nyp-ivory, var(--nyp-text-main, #f4ebd8));
     }
 
@@ -1197,8 +1239,8 @@ export default {
       text-align: center;
       padding: 5px 10px;
       border-radius: 6px;
-      background: var(--nyp-topbar-bg, rgba(226, 194, 133, 0.08));
-      border: 1px solid var(--nyp-topbar-border, rgba(226, 194, 133, 0.16));
+      background: linear-gradient(90deg, transparent 0%, var(--nyp-topbar-bg, rgba(226, 194, 133, 0.10)) 25%, var(--nyp-topbar-bg, rgba(226, 194, 133, 0.10)) 75%, transparent 100%);
+      border: 1px solid var(--nyp-topbar-border, rgba(226, 194, 133, 0.18));
       color: var(--nyp-muted, #c8d4cf);
       font-size: 12px;
       word-break: break-word;
@@ -1209,17 +1251,22 @@ export default {
       width: 100%;
       max-width: 100%;
       border-radius: 10px;
-      border: 1.5px solid rgba(239, 191, 112, 0.78);
+      border: 1.5px solid rgba(239, 191, 112, 0.82);
       background:
-        radial-gradient(circle at 85% 20%, rgba(255, 206, 115, 0.24) 0%, transparent 55%),
-        radial-gradient(circle at 18% 85%, rgba(255, 176, 86, 0.18) 0%, transparent 50%),
+        radial-gradient(circle at 85% 20%, rgba(255, 206, 115, 0.26) 0%, transparent 55%),
+        radial-gradient(circle at 18% 85%, rgba(255, 176, 86, 0.20) 0%, transparent 50%),
         linear-gradient(135deg, #7c1512 0%, #b3261b 50%, #6d100e 100%);
       padding: 10px 12px;
       display: flex;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.28), 0 6px 18px rgba(0, 0, 0, 0.36);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .dyw-xzcg-packet-card:hover {
+      transform: translateY(-1px);
+      box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.34), 0 8px 22px rgba(0, 0, 0, 0.44);
     }
     .dyw-xzcg-packet-card.is-opened {
       border-color: rgba(226, 194, 133, 0.42);
@@ -1278,11 +1325,12 @@ export default {
       width: 100%;
       max-width: 100%;
       border-radius: 10px;
-      border: 1.5px solid rgba(112, 212, 201, 0.56);
+      border: 1.5px solid rgba(112, 212, 201, 0.58);
       background:
-        radial-gradient(circle at 22% 50%, rgba(74, 218, 224, 0.24) 0%, transparent 56%),
-        radial-gradient(circle at 86% 24%, rgba(226, 194, 133, 0.18) 0%, transparent 48%),
+        radial-gradient(circle at 22% 50%, rgba(74, 218, 224, 0.26) 0%, transparent 56%),
+        radial-gradient(circle at 86% 24%, rgba(226, 194, 133, 0.20) 0%, transparent 48%),
         linear-gradient(135deg, #0b2229 0%, #103842 52%, #0a1e25 100%);
+      box-shadow: inset 0 1px 0 rgba(169, 230, 224, 0.22), 0 5px 16px rgba(0, 0, 0, 0.3);
       padding: 10px 12px;
       display: flex;
       align-items: center;
@@ -1290,10 +1338,12 @@ export default {
       flex-wrap: wrap;
       cursor: pointer;
       text-align: left;
-      transition: border-color 0.15s ease;
+      transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
     }
     .dyw-xzcg-treasure-card:hover {
-      border-color: rgba(229, 195, 137, 0.72);
+      border-color: rgba(229, 195, 137, 0.78);
+      transform: translateY(-1px);
+      box-shadow: inset 0 1px 0 rgba(229, 195, 137, 0.28), 0 8px 20px rgba(0, 0, 0, 0.38);
     }
     .dyw-xzcg-treasure-art {
       flex: 0 0 64px;
@@ -1634,9 +1684,11 @@ export default {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
+      margin-top: auto;
+      padding-top: 2px;
     }
 
-    /* Big-Screen Multi-Column Grid (Desktop 3-col / Mobile 1-col) */
+    /* Big-Screen Multi-Column Grid (Desktop & iPad / Mobile 1-col) */
     .dyw-xzcg-big-layout {
       display: grid;
       gap: 10px;
@@ -1645,11 +1697,22 @@ export default {
       min-height: 0;
     }
     .is-desktop-mode .dyw-xzcg-big-layout {
-      grid-template-columns: 172px minmax(0, 1fr);
+      grid-template-columns: 184px minmax(0, 1fr);
       overflow: hidden;
     }
     .is-desktop-mode .dyw-xzcg-big-layout.has-drawer {
-      grid-template-columns: 146px minmax(0, 1fr) 224px;
+      grid-template-columns: 158px minmax(0, 1fr) 264px;
+    }
+    @media (max-width: 860px) {
+      .is-desktop-mode .dyw-xzcg-big-layout {
+        grid-template-columns: 146px minmax(0, 1fr);
+      }
+      .is-desktop-mode .dyw-xzcg-big-layout.has-drawer {
+        grid-template-columns: minmax(0, 1fr) 240px;
+      }
+      .is-desktop-mode .dyw-xzcg-big-layout.has-drawer .dyw-xzcg-big-rail {
+        display: none;
+      }
     }
     .is-mobile-mode .dyw-xzcg-big-layout {
       grid-template-columns: minmax(0, 1fr);
@@ -1661,11 +1724,14 @@ export default {
       gap: 8px;
       min-height: 0;
       border-radius: 9px;
-      border: 1px solid var(--nyp-border, rgba(226, 194, 133, 0.2));
-      background: var(--nyp-card, rgba(11, 25, 23, 0.88));
+      border: 1px solid var(--nyp-border, rgba(226, 194, 133, 0.22));
+      background: var(--nyp-card, rgba(11, 25, 23, 0.90));
+      box-shadow: inset 0 1px 0 rgba(246, 226, 184, 0.08);
       padding: 10px;
       overflow-y: auto;
       overflow-x: hidden;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(226, 194, 133, 0.34) transparent;
     }
     .is-mobile-mode .dyw-xzcg-big-rail {
       display: none;
@@ -1684,9 +1750,71 @@ export default {
       cursor: pointer;
       text-align: left;
       width: 100%;
+      transition: border-color 0.15s ease, transform 0.14s ease;
     }
     .dyw-xzcg-rail-card:hover {
-      border-color: var(--nyp-accent, rgba(235, 200, 130, 0.56));
+      border-color: var(--nyp-accent, rgba(235, 200, 130, 0.62));
+      transform: translateX(2px);
+    }
+
+    /* Responsive Shop & World & Member Grids */
+    .dyw-xzcg-shop-grid,
+    .dyw-xzcg-card-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+    .dyw-xzcg.is-big-shell .dyw-xzcg-shop-grid,
+    .dyw-xzcg.is-big-shell .dyw-xzcg-card-grid {
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 9px;
+      align-items: stretch;
+    }
+    .dyw-xzcg-shop-grid .dyw-xzcg-card,
+    .dyw-xzcg-card-grid .dyw-xzcg-card {
+      height: 100%;
+      box-shadow: inset 0 1px 0 rgba(246, 226, 184, 0.06);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .dyw-xzcg-shop-grid .dyw-xzcg-card:hover,
+    .dyw-xzcg-card-grid .dyw-xzcg-card:hover {
+      border-color: var(--nyp-accent, rgba(226, 194, 133, 0.5));
+      box-shadow: inset 0 1px 0 rgba(246, 226, 184, 0.12), 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .dyw-xzcg-shop-card {
+      border-left-width: 3px;
+    }
+    .dyw-xzcg-shop-card.is-cat-help {
+      border-left-color: rgba(242, 164, 114, 0.78);
+      background: linear-gradient(135deg, rgba(145, 36, 30, 0.18) 0%, var(--nyp-card, rgba(13, 29, 27, 0.88)) 52%);
+    }
+    .dyw-xzcg-shop-card.is-cat-art {
+      border-left-color: rgba(178, 157, 242, 0.72);
+    }
+    .dyw-xzcg-shop-card.is-cat-artifact {
+      border-left-color: rgba(226, 194, 133, 0.72);
+    }
+    .dyw-xzcg-shop-card.is-cat-pill {
+      border-left-color: rgba(90, 210, 186, 0.68);
+    }
+    .dyw-xzcg-shop-title-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .dyw-xzcg-shop-ico {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(226, 194, 133, 0.12);
+      border: 1px solid rgba(226, 194, 133, 0.28);
+      color: var(--nyp-gold, #f4e2bc);
+      flex-shrink: 0;
     }
 
     /* Form controls inside SubModal or Big-Screen side drawer */
@@ -1733,14 +1861,20 @@ export default {
     .dyw-xzcg-stone-pill {
       padding: 6px 8px;
       border-radius: 7px;
-      border: 1px solid var(--nyp-topbar-border, rgba(226, 194, 133, 0.18));
-      background: var(--nyp-bg1, rgba(7, 16, 15, 0.72));
+      border: 1px solid var(--nyp-topbar-border, rgba(226, 194, 133, 0.22));
+      border-top-width: 2px;
+      background: var(--nyp-bg1, rgba(7, 16, 15, 0.76));
       display: flex;
       flex-direction: column;
       gap: 2px;
     }
+    .dyw-xzcg-stone-pill.is-stone-0 { border-top-color: rgba(158, 181, 176, 0.65); }
+    .dyw-xzcg-stone-pill.is-stone-1 { border-top-color: rgba(90, 210, 186, 0.72); }
+    .dyw-xzcg-stone-pill.is-stone-2 { border-top-color: rgba(178, 157, 242, 0.75); }
+    .dyw-xzcg-stone-pill.is-stone-3 { border-top-color: rgba(226, 194, 133, 0.85); }
+    .dyw-xzcg-stone-pill.is-stone-4 { border-top-color: rgba(242, 154, 104, 0.90); }
     .dyw-xzcg-stone-num {
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 700;
       color: var(--nyp-gold, #f4dfae);
       font-variant-numeric: tabular-nums;
@@ -1752,7 +1886,10 @@ export default {
       width: 100%;
     }
     .dyw-xzcg-shop-pill {
-      padding: 3px 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
       border-radius: 999px;
       border: 1px solid var(--nyp-border, rgba(226, 194, 133, 0.28));
       background: var(--nyp-card, rgba(16, 36, 33, 0.72));
@@ -1760,6 +1897,10 @@ export default {
       font-size: 12px;
       cursor: pointer;
       transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .dyw-xzcg-shop-pill:hover {
+      border-color: rgba(226, 194, 133, 0.56);
+      color: var(--nyp-ivory, #EEF2EC);
     }
     .dyw-xzcg-shop-pill.is-active {
       border-color: var(--nyp-gold, #e7c67f);
@@ -1772,7 +1913,7 @@ export default {
       align-items: center;
       padding: 1px 6px;
       border-radius: 4px;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
       border: 1px solid var(--nyp-border, rgba(226, 194, 133, 0.32));
       background: var(--nyp-bg1, rgba(12, 28, 26, 0.75));
@@ -1786,6 +1927,14 @@ export default {
     .dyw-xzcg-kind-badge.is-owned {
       border-color: var(--nyp-jade, rgba(90, 210, 186, 0.5));
       color: var(--nyp-jade, #aef5e7);
+    }
+
+    /* Tablet / iPad Touch Ergonomics */
+    .is-tablet-mode .dyw-xzcg-btn,
+    .is-tablet-mode .dyw-xzcg-tool-btn,
+    .is-tablet-mode .dyw-xzcg-shop-pill,
+    .is-tablet-mode .dyw-xzcg-tab-desk {
+      min-height: 36px;
     }
   `,
 
@@ -2544,6 +2693,31 @@ export default {
       </svg>
     `;
 
+    const SVG_GROUP_CREST = `
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.5" stroke="#E2C285" stroke-width="1.4" stroke-dasharray="3 2"/>
+        <path d="M5.5 12 Q12 6.8 18.5 12 Q12 17.2 5.5 12 Z" stroke="#5AD2BA" stroke-width="1.35" fill="rgba(90,210,186,0.14)"/>
+        <circle cx="12" cy="12" r="2.1" fill="#F6E3BA"/>
+      </svg>
+    `;
+
+    const SVG_PAWN_SCALE = `
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M12 4 V19 M7 19 H17 M5 8 H19" stroke-linecap="round"/>
+        <path d="M6.5 8 L4 13.5 H9 Z M17.5 8 L15 13.5 H20 Z" stroke-linejoin="round"/>
+      </svg>
+    `;
+
+    const SVG_SHOP_CAT_ICONS = {
+      all: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><polygon points="12,3 21,12 12,21 3,12"/><circle cx="12" cy="12" r="2.5"/></svg>`,
+      功法: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9.5 8.5 H14.5 M9.5 12 H14.5 M9.5 15.5 H13" stroke-linecap="round"/></svg>`,
+      灵石: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><polygon points="12,3 18.5,9 16,20 8,20 5.5,9"/><path d="M12 3 V20 M5.5 9 H18.5"/></svg>`,
+      丹药: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="13" r="6.5"/><path d="M8.5 7 L15.5 7 M10 4.5 H14" stroke-linecap="round"/></svg>`,
+      器物: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 19 L19 5 L16.5 10 L8 18.5 Z M7 13.5 L10.5 17" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      符箓: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="7" y="3.5" width="10" height="17" rx="1.5"/><path d="M10 8.5 H14 M12 8.5 V15.5 M10 13 H14" stroke-linecap="round"/></svg>`,
+      帮助: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 7.5 L13.8 11.2 L17.5 12 L13.8 12.8 L12 16.5 L10.2 12.8 L6.5 12 L10.2 11.2 Z" fill="currentColor" stroke="none"/></svg>`,
+    };
+
     const esc = (raw) =>
       String(raw ?? '')
         .replace(/&/g, '&amp;')
@@ -2588,6 +2762,14 @@ export default {
       const hostWrap = rootEl.closest?.('.nyp-wrap');
       if (hostWrap) return hostWrap.classList.contains('is-mobile-mode');
       return Boolean(typeof bridge?.isMobile === 'function' ? bridge.isMobile() : bridge?.isMobile);
+    };
+
+    const resolveIsTablet = () => {
+      if (resolveIsMobile()) return false;
+      const hostWrap = rootEl.closest?.('.nyp-wrap');
+      if (hostWrap?.classList?.contains('is-tablet-mode')) return true;
+      const maskEl = bigScreenBodyEl?.closest?.('.nyp-widget-submodal-mask');
+      return Boolean(maskEl?.classList?.contains('is-tablet-mode'));
     };
 
     const ensureState = () => {
@@ -4691,7 +4873,7 @@ export default {
             </div>
             ${
               bounties.length > 0
-                ? bounties
+                ? `<div class="dyw-xzcg-card-grid">${bounties
                     .map((b) => {
                       const owned = getBagQty(stat, b.costItem);
                       const enough = owned >= b.costQty;
@@ -4722,7 +4904,7 @@ export default {
                         </div>
                       `;
                     })
-                    .join('')
+                    .join('')}</div>`
                 : `
                   <div class="dyw-xzcg-card">
                     <div class="dyw-xzcg-card-title">当前暂无跨界悬赏</div>
@@ -4753,16 +4935,16 @@ export default {
               </div>
               <div class="dyw-xzcg-muted">当前历法：${esc(worldTime)} · 签到奖励 60 下品灵石 + 35 群积分</div>
               <div class="dyw-xzcg-stones-mini">
-                ${STONE_KEYS.map((sk) => {
+                ${STONE_KEYS.map((sk, idx) => {
                   const shortName = sk.replace('灵石', '').replace('仙灵', '仙');
-                  return `<div class="dyw-xzcg-stone-pill"><span class="dyw-xzcg-muted">${esc(shortName)}石</span><span class="dyw-xzcg-stone-num">${getBagQty(stat, sk)}</span></div>`;
+                  return `<div class="dyw-xzcg-stone-pill is-stone-${idx}"><span class="dyw-xzcg-muted">${esc(shortName)}石</span><span class="dyw-xzcg-stone-num">${getBagQty(stat, sk)}</span></div>`;
                 }).join('')}
               </div>
               <div class="dyw-xzcg-btn-row">
                 <button type="button" class="dyw-xzcg-btn ${signed ? '' : 'is-gold'}" data-act="signin" ${signed ? 'disabled' : ''}>
                   ${signed ? '本时辰已签到' : '立即签到领灵石'}
                 </button>
-                <button type="button" class="dyw-xzcg-btn is-jade" data-act="pawn-item">🪙 典当换分</button>
+                <button type="button" class="dyw-xzcg-btn is-jade" data-act="pawn-item">${SVG_PAWN_SCALE}<span>典当换分</span></button>
               </div>
             </div>
             <div class="dyw-xzcg-shop-filters" role="tablist" aria-label="积分阁分类筛选">
@@ -4771,15 +4953,27 @@ export default {
                   cat.id === 'all'
                     ? POINTS_SHOP.length
                     : POINTS_SHOP.filter((p) => p.category === cat.id || p.kind === cat.id).length;
-                return `<button type="button" class="dyw-xzcg-shop-pill ${activeShopCat === cat.id ? 'is-active' : ''}" data-shop-cat="${esc(cat.id)}">${esc(cat.label)} (${count})</button>`;
+                const catIco = SVG_SHOP_CAT_ICONS[cat.id] || '';
+                return `<button type="button" class="dyw-xzcg-shop-pill ${activeShopCat === cat.id ? 'is-active' : ''}" data-shop-cat="${esc(cat.id)}">${catIco}<span>${esc(cat.label)} (${count})</span></button>`;
               }).join('')}
             </div>
+            <div class="dyw-xzcg-shop-grid">
             ${filteredShop.map((p) => {
               const canAfford = Number(st.points || 0) >= p.costPoints;
               const alreadyOwned =
                 (p.kind === '功法' && Object.prototype.hasOwnProperty.call(heroArts, p.name)) ||
                 (p.kind === '器物' && Object.prototype.hasOwnProperty.call(heroArtifacts, p.name));
               const isHelp = p.kind === '帮助';
+              const catCls = isHelp
+                ? 'is-cat-help'
+                : p.kind === '功法'
+                  ? 'is-cat-art'
+                  : p.kind === '器物'
+                    ? 'is-cat-artifact'
+                    : p.kind === '丹药'
+                      ? 'is-cat-pill'
+                      : '';
+              const itemIco = SVG_SHOP_CAT_ICONS[p.category || p.kind] || SVG_SHOP_CAT_ICONS.all;
               const actionText = !canAfford
                 ? '积分不足'
                 : isHelp
@@ -4794,9 +4988,9 @@ export default {
                         : '收入器物'
                       : '兑换入袋';
               return `
-                <div class="dyw-xzcg-card">
+                <div class="dyw-xzcg-card dyw-xzcg-shop-card ${catCls}">
                   <div class="dyw-xzcg-card-head">
-                    <span class="dyw-xzcg-card-title">${esc(p.name)}</span>
+                    <span class="dyw-xzcg-shop-title-wrap"><span class="dyw-xzcg-shop-ico" aria-hidden="true">${itemIco}</span><span class="dyw-xzcg-card-title">${esc(p.name)}</span></span>
                     <span class="dyw-xzcg-points-tag">${p.costPoints} 积分</span>
                   </div>
                   <div class="dyw-xzcg-card-head">
@@ -4812,6 +5006,7 @@ export default {
                 </div>
               `;
             }).join('')}
+            </div>
           </div>
         `;
       }
@@ -4825,6 +5020,7 @@ export default {
                 <span class="dyw-xzcg-muted">跨界诸天群友名录</span>
               </div>
             </div>
+            <div class="dyw-xzcg-card-grid">
             ${members
               .map(
                 (m) => `
@@ -4843,6 +5039,7 @@ export default {
                 `
               )
               .join('')}
+            </div>
           </div>
         `;
       }
@@ -5260,7 +5457,8 @@ export default {
       const pending = bridge.getPendingActions();
 
       const isMob = resolveIsMobile();
-      const modeClass = isMob ? 'is-mobile-mode' : 'is-desktop-mode';
+      const isTablet = resolveIsTablet();
+      const modeClass = `${isMob ? 'is-mobile-mode' : 'is-desktop-mode'}${isTablet ? ' is-tablet-mode' : ''}`;
 
       bigScreenBodyEl.innerHTML = `
         <div class="dyw-xzcg is-big-shell ${modeClass}">
@@ -5387,7 +5585,7 @@ export default {
     const renderInlineView = () => {
       const st = ensureState();
       const stat = readLiveStatDataCompat(bridge);
-      const modeClass = resolveIsMobile() ? 'is-mobile-mode' : 'is-desktop-mode';
+      const modeClass = `${resolveIsMobile() ? 'is-mobile-mode' : 'is-desktop-mode'}${resolveIsTablet() ? ' is-tablet-mode' : ''}`;
       const seal = resolveGroupSealText(stat);
       const outputMode = getHostOutputMode();
 
@@ -5395,6 +5593,7 @@ export default {
         <div class="dyw-xzcg ${modeClass}">
           <div class="dyw-xzcg-header">
             <div class="dyw-xzcg-brand">
+              <span class="dyw-xzcg-crest" aria-hidden="true">${SVG_GROUP_CREST}</span>
               <span class="dyw-xzcg-title">诸天聊天群</span>
               <span class="dyw-xzcg-seal ${seal.isTrueGrade ? '' : 'is-normal'}">${esc(seal.text)}</span>
               <span class="dyw-xzcg-channel-badge ${outputMode === 'extra-api' ? 'is-extra' : 'is-main'}">${outputMode === 'extra-api' ? '⚡ 额外API' : '✦ 随AI直出'}</span>
