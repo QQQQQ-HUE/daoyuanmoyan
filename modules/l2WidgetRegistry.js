@@ -1237,10 +1237,11 @@ export function createL2WidgetBridge(widget, hostDeps = {}) {
         return null;
       }
     },
-    setPeerWidgetState: (targetWidgetId, patchOrFn) => {
+    setPeerWidgetState: (targetWidgetId, patchOrFn, opts = {}) => {
       const cleanTarget = String(targetWidgetId || '').trim();
+      const bypassLinkCheck = Boolean(opts?.allowWhenLinkDisabled);
       if (
-        !globalCrossRealmFortuneLink ||
+        (!globalCrossRealmFortuneLink && !bypassLinkCheck) ||
         !CROSS_REALM_LINKED_WIDGET_IDS.has(widgetId) ||
         !CROSS_REALM_LINKED_WIDGET_IDS.has(cleanTarget)
       ) {

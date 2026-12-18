@@ -208,6 +208,20 @@
   overflow-wrap: anywhere;
 }
 
+#dyq-ext-settings-root #dyq-ext-widget-toggles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 6px 10px;
+}
+
+#dyq-ext-settings-root #dyq-ext-widget-toggles .dyq-settings-row {
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--dyq-border-subtle);
+  background: rgba(8, 16, 16, 0.48);
+  font-size: 12px;
+}
+
 /* Pure CSS 0ms native hiding for Mystic Eye custom sidecar tags during streaming (zero JS DOM mutation) */
 #chat .mes_text mysticeyedata,
 #chat .mes_text mystic_eye_data,

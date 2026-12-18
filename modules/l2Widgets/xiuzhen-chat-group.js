@@ -4597,7 +4597,14 @@ export default {
             { id: msgId, type: 'system', text: `✦ 跨界灵汇：消耗 10 群积分兑换 ${gainText}！` },
           ].slice(-60),
         }));
-        recordPendingRefund({ pointsDelta: 10, messageIdsAdded: [msgId] }, `跨界灵汇：10 群积分兑换 ${gainText}`);
+        recordPendingRefund(
+          {
+            pointsDelta: 10,
+            messageIdsAdded: [msgId],
+            peerDeltas: [{ widgetId: peerId, field: peerId === 'myriad-auction-pawn' ? 'pawnTickets' : 'giftPoints', delta: -90 }],
+          },
+          `跨界灵汇：10 群积分兑换 ${gainText}`
+        );
         bridge.notify('success', `跨界灵汇成功！已汇入 ${gainText}`);
         refreshAllViews();
         return true;
@@ -7693,6 +7700,7 @@ export default {
       const revertTreasureIds = new Set();
       const revertBountyIds = new Set();
       const removeBountyIds = new Set();
+      const peerDeltas = [];
       let totalPointsDelta = 0;
       let restoreSignIn = null;
 
@@ -7739,6 +7747,9 @@ export default {
         }
         if (typeof rec.restoreSignInTime === 'string' && restoreSignIn === null) {
           restoreSignIn = rec.restoreSignInTime;
+        }
+        for (const pd of Array.isArray(rec.peerDeltas) ? rec.peerDeltas : []) {
+          if (pd?.widgetId && pd?.field) peerDeltas.push(pd);
         }
       }
 
@@ -7839,6 +7850,17 @@ export default {
             }
           }
         });
+      }
+
+      for (const pd of peerDeltas) {
+        bridge.setPeerWidgetState?.(
+          pd.widgetId,
+          (p) => ({
+            ...(p || {}),
+            [pd.field]: Math.max(0, Number(p?.[pd.field] || 0) + Number(pd.delta || 0)),
+          }),
+          { allowWhenLinkDisabled: true }
+        );
       }
 
       bridge.clearPendingActions();

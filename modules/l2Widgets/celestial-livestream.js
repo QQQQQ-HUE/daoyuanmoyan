@@ -408,7 +408,7 @@ export default {
     .dyw-cls.is-dark-veil .dyw-cls-stat-val.is-res { color: #f6a4be; }
 
     .dyw-cls-tabs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--nyp-topbar-border, rgba(226, 194, 133, 0.2)); padding-bottom: 4px; }
-    .dyw-cls-tab { min-height: 30px; padding: 4px 10px; border-radius: 6px 6px 0 0; border: 1px solid transparent; border-bottom: 2px solid transparent; background: transparent; color: var(--nyp-muted, #b4c4be); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .dyw-cls-tab { min-height: 30px; padding: 4px 10px; border-radius: 6px 6px 0 0; border: 1px solid transparent; border-bottom: 2px solid transparent; background: transparent; color: var(--nyp-muted, #b4c4be); font-size: 12px; font-weight: 600; cursor: pointer; transition: color .16s ease, background .16s ease, border-color .16s ease; }
     .dyw-cls-tab.is-active { color: var(--nyp-gold, #f8e5bd); background: var(--nyp-topbar-bg, rgba(226, 194, 133, 0.14)); border-bottom-color: var(--nyp-gold, #e6c17a); }
     .dyw-cls.is-dark-veil .dyw-cls-tab.is-active { color: #ffc5d6; border-bottom-color: #f28da8; }
 
@@ -432,21 +432,23 @@ export default {
 
     .dyw-cls-subview { display: flex; flex-direction: column; gap: 8px; width: 100%; max-height: 360px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: rgba(226, 194, 133, 0.34) transparent; }
     .dyw-cls.is-big-shell .dyw-cls-subview { flex: 1 1 auto; max-height: none; min-height: 0; }
-    .dyw-cls-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: 100%; }
+    .dyw-cls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; width: 100%; }
+    .dyw-cls.is-mobile-mode .dyw-cls-grid { grid-template-columns: minmax(0, 1fr); }
     .dyw-cls.is-big-shell .dyw-cls-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .dyw-cls-form-row { display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 6px; align-items: center; }
     .dyw-cls-card { padding: 9px 10px; border-radius: 9px; border: 1px solid var(--nyp-border, rgba(226, 194, 133, 0.24)); background: var(--nyp-card, rgba(13, 29, 27, 0.86)); display: flex; flex-direction: column; gap: 6px; }
     .dyw-cls-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
     .dyw-cls-card-title { font-size: 13px; font-weight: 700; color: var(--nyp-gold, #f4e2bc); }
     .dyw-cls-muted { font-size: 11.5px; color: var(--nyp-muted, #a6bcb5); word-break: break-word; }
 
     .dyw-cls-btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: auto; }
-    .dyw-cls-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 32px; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--nyp-border, rgba(226, 194, 133, 0.36)); background: var(--nyp-topbar-bg, rgba(226, 194, 133, 0.14)); color: var(--nyp-gold, #f6e6c2); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .dyw-cls-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 32px; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--nyp-border, rgba(226, 194, 133, 0.36)); background: var(--nyp-topbar-bg, rgba(226, 194, 133, 0.14)); color: var(--nyp-gold, #f6e6c2); font-size: 12px; font-weight: 600; cursor: pointer; transition: border-color .16s ease, filter .16s ease, background .16s ease; }
     .dyw-cls-btn:hover:not(:disabled) { border-color: var(--nyp-gold, #E2C285); filter: brightness(1.08); }
     .dyw-cls-btn.is-jade { border-color: rgba(90, 210, 186, 0.48); background: rgba(90, 210, 186, 0.14); color: #bdf6ea; }
     .dyw-cls-btn.is-gold { border-color: #f4dfae; background: linear-gradient(180deg, #ebd094 0%, #c6984d 100%); color: #21160b; }
     .dyw-cls-btn.is-rose { border-color: rgba(242, 141, 168, 0.56); background: rgba(242, 141, 168, 0.18); color: #ffd4e1; }
     .dyw-cls-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .is-mobile-mode .dyw-cls-btn, .is-tablet-mode .dyw-cls-btn, .is-tablet-mode .dyw-cls-tab { min-height: 36px; }
+    .is-mobile-mode .dyw-cls-btn, .is-mobile-mode .dyw-cls-tab, .is-tablet-mode .dyw-cls-btn, .is-tablet-mode .dyw-cls-tab { min-height: 36px; }
 
     .dyw-cls-composer { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; width: 100%; }
     .dyw-cls-composer .dyw-cls-inp { flex: 1 1 140px; min-height: 36px; border-radius: 18px; }
@@ -588,6 +590,26 @@ export default {
       return await bridge.enqueueAction(record, { immediate });
     };
 
+    const clampIntQty = (raw, owned) => {
+      const n = Number(raw);
+      return Number.isFinite(n) ? Math.max(1, Math.min(owned, Math.floor(n))) : 1;
+    };
+
+    const makeUid = (prefix) => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+
+    const collectSellOpts = (stat) => {
+      const artifacts = getSectionObj(stat, '器物', false) || {};
+      const bag = getSectionObj(stat, '储物袋', false) || {};
+      const list = [];
+      for (const k of Object.keys(artifacts).filter((x) => !x.startsWith('$'))) {
+        list.push({ category: '器物', name: k, owned: 1, info: unwrapMvuVal(artifacts[k]) || {} });
+      }
+      for (const k of Object.keys(bag).filter((x) => !x.startsWith('$') && !isStoneKey(x) && readBagQty(stat, x) > 0)) {
+        list.push({ category: '储物袋', name: k, owned: readBagQty(stat, k), info: unwrapMvuVal(bag[k]) || {} });
+      }
+      return list;
+    };
+
     const GIFT_EXCHANGES = [
       { id: 'gift_stone_low', label: '下品灵石 ×50', cost: 50, kind: 'bag', itemKey: '下品灵石', qty: 50, desc: '水镜星辉凝聚的纯净下品灵石。' },
       { id: 'gift_stone_mid', label: '中品灵石 ×10', cost: 180, kind: 'bag', itemKey: '中品灵石', qty: 10, desc: '万界仙神打赏凝聚的中品灵石。' },
@@ -691,7 +713,7 @@ export default {
           info = clonePlain(artifacts[name]);
         } else {
           const owned = readBagQty(stat, name);
-          cleanQty = Math.max(1, Math.min(owned, Math.floor(Number(qty || 1))));
+          cleanQty = clampIntQty(qty, owned);
           if (owned < cleanQty) {
             bridge.notify('warning', `「${name}」数量不足`);
             return;
@@ -711,7 +733,7 @@ export default {
         });
         if (!res?.ok) return;
 
-        const msgId = `cls_sale_${Date.now()}`;
+        const msgId = makeUid('cls_sale');
         const label = category === '器物' ? `器物「${name}」` : `「${name}」×${cleanQty}`;
         bridge.setWidgetState((prev) => ({
           ...prev,
@@ -813,7 +835,12 @@ export default {
           giftPoints: Math.max(0, Number(prev?.giftPoints || 0) - 100),
         }));
         const gainText = peerId === 'xiuzhen-chat-group' ? '+9 群积分（诸天聊天群）' : '+90 万界当票（万界当铺）';
-        recordRollback({ starlightDelta: 100 }, `跨界灵汇：消耗 100 星辉兑换 ${gainText}`);
+        const peerGain = peerId === 'xiuzhen-chat-group' ? 9 : 90;
+        const peerField = peerId === 'xiuzhen-chat-group' ? 'points' : 'pawnTickets';
+        recordRollback(
+          { starlightDelta: 100, peerDeltas: [{ widgetId: peerId, field: peerField, delta: -peerGain }] },
+          `跨界灵汇：消耗 100 星辉兑换 ${gainText}`
+        );
         bridge.notify('success', `跨界灵汇成功！已汇入 ${gainText}`);
         refreshViews();
       } finally {
@@ -895,9 +922,7 @@ export default {
         }
 
         if (st.activeTab === 'shop') {
-          const sellOpts = [];
-          for (const k of Object.keys(artifacts).filter((x) => !x.startsWith('$'))) sellOpts.push({ category: '器物', name: k, owned: 1, info: unwrapMvuVal(artifacts[k]) || {} });
-          for (const k of Object.keys(bag).filter((x) => !x.startsWith('$') && !isStoneKey(x) && readBagQty(stat, x) > 0)) sellOpts.push({ category: '储物袋', name: k, owned: readBagQty(stat, k), info: unwrapMvuVal(bag[k]) || {} });
+          const sellOpts = collectSellOpts(stat);
           const first = sellOpts[0];
           const est = first ? estimateShopSale(first.category, first.name, first.info, st.popularity, 1) : null;
           return `
@@ -905,10 +930,12 @@ export default {
               <div class="dyw-cls-card">
                 <div class="dyw-cls-card-head"><span class="dyw-cls-card-title">诸天水镜带货橱窗</span><span class="dyw-cls-badge">人气倍率 ×${est ? est.mult.toFixed(2) : '1.00'}</span></div>
                 <div class="dyw-cls-muted">人气越高溢价越高！挑出储物袋余物或闲置法宝上架秒杀，直接结算真实灵石。</div>
-                <select class="dyw-cls-sel" data-shop-sel="1">
-                  ${sellOpts.length ? sellOpts.map((c, idx) => `<option value="${idx}">[${esc(c.category)}] ${esc(c.name)}（持有 ${c.owned}）</option>`).join('') : '<option value="-1">暂无可上架资产</option>'}
-                </select>
-                <input type="number" min="1" value="1" class="dyw-cls-inp" data-shop-qty="1" ${!first || first.category === '器物' ? 'disabled' : ''} />
+                <div class="dyw-cls-form-row">
+                  <select class="dyw-cls-sel" data-shop-sel="1">
+                    ${sellOpts.length ? sellOpts.map((c, idx) => `<option value="${idx}">[${esc(c.category)}] ${esc(c.name)}（持有 ${c.owned}）</option>`).join('') : '<option value="-1">暂无可上架资产</option>'}
+                  </select>
+                  <input type="number" min="1" value="1" class="dyw-cls-inp" data-shop-qty="1" ${!first || first.category === '器物' ? 'disabled' : ''} />
+                </div>
                 <input type="text" class="dyw-cls-inp" data-shop-blurb="1" value="三二一上链接！错过了这村可没这洞天了！" />
                 <div class="dyw-cls-muted" data-shop-preview="1">${est ? `预计成交价：${est.qty} ${est.stoneKey}` : '请先准备可带货物品'}</div>
                 <div class="dyw-cls-btn-row"><button type="button" class="dyw-cls-btn is-gold" data-act="sell-shop" ${sellOpts.length ? '' : 'disabled'}>🔥 开播带货成交</button></div>
@@ -978,7 +1005,7 @@ export default {
           </div>
           <div class="dyw-cls-btn-row">
             ${hasNormal && hasDark ? `<button type="button" class="dyw-cls-btn ${isDark ? 'is-rose' : 'is-jade'}" data-act="switch-mode">${isDark ? '切玄天水镜' : '切合欢暗幕'}</button>` : ''}
-            ${!isBig ? `<button type="button" class="dyw-cls-btn is-jade" data-act="open-big">⤢ 大屏</button>` : ''}
+            ${!isBig && !isMob ? `<button type="button" class="dyw-cls-btn is-jade" data-act="open-big">⤢ 大屏</button>` : ''}
           </div>
         </div>`;
 
@@ -1002,16 +1029,7 @@ export default {
         targetEl.innerHTML = `<div class="dyw-cls ${modeCls}">${headerHtml}${statsHtml}${tabsHtml}${renderMainTab()}</div>`;
       }
 
-      bindEvents(targetEl, sellOptsHelper(stat));
-    };
-
-    const sellOptsHelper = (stat) => {
-      const artifacts = getSectionObj(stat, '器物', false) || {};
-      const bag = getSectionObj(stat, '储物袋', false) || {};
-      const list = [];
-      for (const k of Object.keys(artifacts).filter((x) => !x.startsWith('$'))) list.push({ category: '器物', name: k, owned: 1, info: unwrapMvuVal(artifacts[k]) || {} });
-      for (const k of Object.keys(bag).filter((x) => !x.startsWith('$') && !isStoneKey(x) && readBagQty(stat, x) > 0)) list.push({ category: '储物袋', name: k, owned: readBagQty(stat, k), info: unwrapMvuVal(bag[k]) || {} });
-      return list;
+      bindEvents(targetEl, collectSellOpts(stat));
     };
 
     const bindEvents = (scopeEl, sellOpts) => {
@@ -1079,7 +1097,7 @@ export default {
           shopQty.disabled = pick.category === '器物';
           if (pick.category === '器物') shopQty.value = '1';
         }
-        const q = pick.category === '器物' ? 1 : Math.max(1, Math.min(pick.owned, Math.floor(Number(shopQty?.value || 1))));
+        const q = pick.category === '器物' ? 1 : clampIntQty(shopQty?.value, pick.owned);
         const est = estimateShopSale(pick.category, pick.name, pick.info, ensureState().popularity, q);
         shopPrev.textContent = `预计成交价：${est.qty} ${est.stoneKey}（含 ${est.mult.toFixed(2)}× 人气溢价）`;
       };
@@ -1272,6 +1290,7 @@ export default {
       const vitalDeltas = {};
       const restoreArtifacts = {};
       const removeMsgIds = new Set();
+      const peerDeltas = [];
       let starDelta = 0;
       let viewerDelta = 0;
       let popDelta = 0;
@@ -1282,6 +1301,9 @@ export default {
         for (const [k, d] of Object.entries(rec.vitalDeltas || {})) vitalDeltas[k] = (vitalDeltas[k] || 0) + Number(d || 0);
         Object.assign(restoreArtifacts, rec.restoreArtifacts || {});
         for (const mid of rec.removeMsgIds || []) removeMsgIds.add(mid);
+        for (const pd of Array.isArray(rec.peerDeltas) ? rec.peerDeltas : []) {
+          if (pd?.widgetId && pd?.field) peerDeltas.push(pd);
+        }
         starDelta += Number(rec.starlightDelta || 0);
         viewerDelta += Number(rec.viewerDelta || 0);
         popDelta += Number(rec.popularityDelta || 0);
@@ -1302,6 +1324,17 @@ export default {
           ingestedMainSwipes: pruneScopedFloorMap(prev?.ingestedMainSwipes, targetChatId, targetFloorNum, true).nextMap,
         };
       });
+
+      for (const pd of peerDeltas) {
+        bridge.setPeerWidgetState?.(
+          pd.widgetId,
+          (p) => ({
+            ...(p || {}),
+            [pd.field]: Math.max(0, Number(p?.[pd.field] || 0) + Number(pd.delta || 0)),
+          }),
+          { allowWhenLinkDisabled: true }
+        );
+      }
 
       if (Object.keys(bagDeltas).length > 0 || Object.keys(vitalDeltas).length > 0 || Object.keys(restoreArtifacts).length > 0) {
         void mutateStatCompat(bridge, (draft) => {

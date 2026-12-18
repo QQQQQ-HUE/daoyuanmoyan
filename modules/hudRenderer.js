@@ -2408,7 +2408,7 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
           </div>
           <div class="nyp-api-pop-row">
             <span class="nyp-api-pop-lbl">二级扩展组件独立启停</span>
-            <div class="nyp-api-pop-row is-inline" style="flex-wrap:wrap;gap:6px 10px;">
+            <div class="nyp-api-widget-grid">
               ${listL2Widgets({ side: 'all' })
                 .map(
                   (w) =>

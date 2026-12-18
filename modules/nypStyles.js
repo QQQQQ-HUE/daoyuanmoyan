@@ -736,6 +736,7 @@ export function buildNypShadowCss(themeKey, opts = {}) {
   .nyp-api-pop-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .nyp-api-pop-row.is-inline { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
   .nyp-api-pop-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .nyp-api-widget-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 6px 8px; padding: 6px 8px; border-radius: 7px; border: 1px solid rgba(226,194,133,0.22); background: rgba(7,16,15,0.5); }
   .nyp-api-pop-lbl { font-size: 11.5px; color: #9EB5B0; display: flex; align-items: center; gap: 6px; }
   .nyp-api-pop-inp, .nyp-api-pop-sel, .nyp-api-pop-ta { width: 100%; min-height: 32px; padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(226,194,133,0.3); background: rgba(7,15,14,0.82); color: #EEF2EC; font-size: 12px; outline: none; font-family: inherit; }
   .nyp-api-pop-ta { min-height: 76px; resize: vertical; line-height: 1.48; }

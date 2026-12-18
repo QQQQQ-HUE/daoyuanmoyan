@@ -374,13 +374,17 @@ export default {
     .dyw-map-pill.is-jade { border-color: rgba(90, 210, 186, 0.48); background: rgba(90, 210, 186, 0.14); color: #8ff0dd; }
 
     .dyw-map-tabs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--nyp-topbar-border, rgba(226, 194, 133, 0.2)); padding-bottom: 4px; }
-    .dyw-map-tab { min-height: 30px; padding: 4px 10px; border-radius: 6px 6px 0 0; border: 1px solid transparent; border-bottom: 2px solid transparent; background: transparent; color: var(--nyp-muted, #b4c4be); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .dyw-map-tab { min-height: 30px; padding: 4px 10px; border-radius: 6px 6px 0 0; border: 1px solid transparent; border-bottom: 2px solid transparent; background: transparent; color: var(--nyp-muted, #b4c4be); font-size: 12px; font-weight: 600; cursor: pointer; transition: color .16s ease, background .16s ease, border-color .16s ease; }
     .dyw-map-tab.is-active { color: var(--nyp-gold, #f8e5bd); background: var(--nyp-topbar-bg, rgba(226, 194, 133, 0.14)); border-bottom-color: var(--nyp-gold, #e6c17a); }
 
     .dyw-map-subview { display: flex; flex-direction: column; gap: 8px; width: 100%; max-height: 390px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: rgba(226, 194, 133, 0.34) transparent; }
     .dyw-map.is-big-shell .dyw-map-subview { flex: 1 1 auto; max-height: none; min-height: 0; }
-    .dyw-map-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: 100%; }
+    .dyw-map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; width: 100%; }
+    .dyw-map.is-mobile-mode .dyw-map-grid { grid-template-columns: minmax(0, 1fr); }
     .dyw-map.is-big-shell .dyw-map-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+    .dyw-map-form-row { display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 6px; align-items: center; }
+    .dyw-map-form-row.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dyw-map.is-mobile-mode .dyw-map-form-row.is-two { grid-template-columns: minmax(0, 1fr); }
 
     .dyw-map-card { padding: 9px 10px; border-radius: 9px; border: 1px solid var(--nyp-border, rgba(226, 194, 133, 0.24)); background: var(--nyp-card, rgba(13, 29, 27, 0.86)); display: flex; flex-direction: column; gap: 6px; }
     .dyw-map-card.is-sold { opacity: 0.65; border-style: dashed; }
@@ -390,13 +394,13 @@ export default {
 
     .dyw-map-inp, .dyw-map-sel { width: 100%; min-height: 34px; padding: 5px 9px; border-radius: 7px; border: 1px solid var(--nyp-border, rgba(226, 194, 133, 0.32)); background: var(--nyp-card, rgba(7, 16, 15, 0.92)); color: var(--nyp-ivory, #f2eadb); font-size: 12.5px; outline: none; user-select: text; -webkit-user-select: text; }
     .dyw-map-btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: auto; }
-    .dyw-map-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 32px; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--nyp-border, rgba(226, 194, 133, 0.36)); background: var(--nyp-topbar-bg, rgba(226, 194, 133, 0.14)); color: var(--nyp-gold, #f6e6c2); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .dyw-map-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 32px; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--nyp-border, rgba(226, 194, 133, 0.36)); background: var(--nyp-topbar-bg, rgba(226, 194, 133, 0.14)); color: var(--nyp-gold, #f6e6c2); font-size: 12px; font-weight: 600; cursor: pointer; transition: border-color .16s ease, filter .16s ease, background .16s ease; }
     .dyw-map-btn:hover:not(:disabled) { border-color: var(--nyp-gold, #E2C285); filter: brightness(1.08); }
     .dyw-map-btn.is-jade { border-color: rgba(90, 210, 186, 0.48); background: rgba(90, 210, 186, 0.14); color: #bdf6ea; }
     .dyw-map-btn.is-gold { border-color: #f4dfae; background: linear-gradient(180deg, #ebd094 0%, #c6984d 100%); color: #21160b; }
     .dyw-map-btn.is-danger { border-color: rgba(232, 131, 120, 0.54); background: rgba(155, 38, 32, 0.32); color: #ffd4ce; }
     .dyw-map-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .is-mobile-mode .dyw-map-btn, .is-tablet-mode .dyw-map-btn, .is-tablet-mode .dyw-map-tab { min-height: 36px; }
+    .is-mobile-mode .dyw-map-btn, .is-mobile-mode .dyw-map-tab, .is-tablet-mode .dyw-map-btn, .is-tablet-mode .dyw-map-tab { min-height: 36px; }
 
     .dyw-map-stones { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 5px; width: 100%; }
     .dyw-map-stone-pill { padding: 5px 7px; border-radius: 6px; border: 1px solid rgba(226, 194, 133, 0.22); background: rgba(8, 18, 16, 0.72); display: flex; flex-direction: column; }
@@ -568,6 +572,51 @@ export default {
       return await bridge.enqueueAction(record, { immediate: mode === 'extra-api' });
     };
 
+    const clampIntQty = (raw, owned) => {
+      const n = Number(raw);
+      return Number.isFinite(n) ? Math.max(1, Math.min(owned, Math.floor(n))) : 1;
+    };
+
+    const makeUid = (prefix) => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+
+    const deductLowerStonesExact = (draft, debtLower) => {
+      const low = readBagQty(draft, '下品灵石');
+      const mid = readBagQty(draft, '中品灵石');
+      const high = readBagQty(draft, '上品灵石');
+      const total = low + mid * 100 + high * 10000;
+      if (total < debtLower) return { ok: false, bagDeltas: {} };
+
+      let nextHigh = high;
+      let nextMid = mid;
+      let nextLow = low;
+      if (low + mid * 100 >= debtLower) {
+        const poolMidLow = low + mid * 100 - debtLower;
+        nextMid = Math.min(mid, Math.floor(poolMidLow / 100));
+        nextLow = poolMidLow - nextMid * 100;
+      } else {
+        const poolAll = total - debtLower;
+        nextHigh = Math.min(high, Math.floor(poolAll / 10000));
+        const remAfterHigh = poolAll - nextHigh * 10000;
+        nextMid = Math.floor(remAfterHigh / 100);
+        nextLow = remAfterHigh - nextMid * 100;
+      }
+
+      const bagDeltas = {};
+      if (nextHigh !== high) {
+        writeBagQty(draft, '上品灵石', nextHigh, readBagDesc(draft, '上品灵石'));
+        bagDeltas['上品灵石'] = high - nextHigh;
+      }
+      if (nextMid !== mid) {
+        writeBagQty(draft, '中品灵石', nextMid, readBagDesc(draft, '中品灵石'));
+        bagDeltas['中品灵石'] = mid - nextMid;
+      }
+      if (nextLow !== low) {
+        writeBagQty(draft, '下品灵石', nextLow, readBagDesc(draft, '下品灵石'));
+        bagDeltas['下品灵石'] = low - nextLow;
+      }
+      return { ok: true, bagDeltas };
+    };
+
     const buildStructuredArtifact = (spec) => {
       const sealed = Boolean(spec.defaultSealed);
       return {
@@ -607,7 +656,7 @@ export default {
           info = clonePlain(artifacts[name]);
         } else {
           const owned = readBagQty(stat, name);
-          cleanQty = Math.max(1, Math.min(owned, Math.floor(Number(qty || 1))));
+          cleanQty = clampIntQty(qty, owned);
           if (owned < cleanQty) { bridge.notify('warning', `「${name}」数量不足`); return; }
           info = unwrapMvuVal(bag[name]) || {};
         }
@@ -679,6 +728,8 @@ export default {
         const isManual = lot.kind === '功法';
         const artfObj = isArtf ? buildStructuredArtifact(lot) : null;
         const manualObj = isManual ? { 类型: '拍卖孤本', 境界: '入门', 熟练度: 0, 描述: lot.desc || lot.name } : null;
+        const prevArts = getSectionObj(stat, '器物', false) || {};
+        const prevArtf = isArtf && lot.name in prevArts ? clonePlain(prevArts[lot.name]) : null;
 
         const res = await mutateStatCompat(bridge, (draft) => {
           writeBagQty(draft, lot.priceStone, readBagQty(draft, lot.priceStone) - lot.priceQty, readBagDesc(draft, lot.priceStone));
@@ -703,7 +754,8 @@ export default {
         recordRollback(
           {
             bagDeltas: { [lot.priceStone]: lot.priceQty, ...(!artfObj && !manualObj ? { [lot.name]: -1 } : {}) },
-            removedArtifacts: artfObj ? [lot.name] : [],
+            removedArtifacts: artfObj && !prevArtf ? [lot.name] : [],
+            restoreArtifacts: prevArtf ? { [lot.name]: prevArtf } : {},
             removedArts: manualObj ? [lot.name] : [],
             revertLotIds: [lotId],
           },
@@ -737,7 +789,7 @@ export default {
           info = clonePlain(artifacts[name]);
         } else {
           const owned = readBagQty(stat, name);
-          cleanQty = Math.max(1, Math.min(owned, Math.floor(Number(qty || 1))));
+          cleanQty = clampIntQty(qty, owned);
           if (owned < cleanQty) { bridge.notify('warning', `「${name}」数量不足`); return; }
           info = unwrapMvuVal(bag[name]) || {};
         }
@@ -854,8 +906,15 @@ export default {
           bridge.notify('info', `当前已有一份「${offer.label}」未赎回契书`);
           return;
         }
-        const cid = `int_${Date.now()}`;
-        const contract = { id: cid, offerId: offer.id, label: offer.label, tickets: offer.tickets, redeemCost: offer.redeemCost };
+        const cid = makeUid('int');
+        const contract = {
+          id: cid,
+          offerId: offer.id,
+          label: offer.label,
+          desc: offer.desc,
+          tickets: offer.tickets,
+          redeemCost: offer.redeemCost,
+        };
         bridge.setWidgetState((prev) => ({
           ...prev,
           pawnTickets: Number(prev?.pawnTickets || 0) + offer.tickets,
@@ -905,8 +964,11 @@ export default {
           bridge.notify('warning', `万界当票不足 ${spec.costTickets}`);
           return;
         }
+        const stat = (typeof bridge.getStatData === 'function' ? bridge.getStatData() : {}) || {};
+        const prevArts = getSectionObj(stat, '器物', false) || {};
         const isArtf = spec.kind === '器物';
         const artfObj = isArtf ? buildStructuredArtifact(spec) : null;
+        const prevArtf = isArtf && spec.name in prevArts ? clonePlain(prevArts[spec.name]) : null;
         const res = await mutateStatCompat(bridge, (draft) => {
           if (artfObj) {
             const arts = getSectionObj(draft, '器物', true);
@@ -927,7 +989,8 @@ export default {
           {
             ticketDelta: spec.costTickets,
             bagDeltas: isArtf ? {} : { [key]: -(spec.qty || 1) },
-            removedArtifacts: isArtf ? [spec.name] : [],
+            removedArtifacts: isArtf && !prevArtf ? [spec.name] : [],
+            restoreArtifacts: prevArtf ? { [spec.name]: prevArtf } : {},
           },
           `消耗 ${spec.costTickets} 当票兑出暗库藏品「${spec.name}」`,
           res.anchor
@@ -967,54 +1030,26 @@ export default {
       actionBusy = true;
       try {
         const st = ensureState();
-        let debt = Math.max(0, Math.floor(Number(st.debtLower || 0)));
+        const debt = Math.max(0, Math.floor(Number(st.debtLower || 0)));
         if (debt <= 0) return;
         const stat = (typeof bridge.getStatData === 'function' ? bridge.getStatData() : {}) || {};
-        const low = readBagQty(stat, '下品灵石');
-        const mid = readBagQty(stat, '中品灵石');
-        const high = readBagQty(stat, '上品灵石');
-        const totalLower = low + mid * 100 + high * 10000;
+        const totalLower =
+          readBagQty(stat, '下品灵石') +
+          readBagQty(stat, '中品灵石') * 100 +
+          readBagQty(stat, '上品灵石') * 10000;
         if (totalLower < debt) {
           bridge.notify('warning', `当前下/中/上品灵石折合仅 ${totalLower}，不足偿清 ${debt}`);
           return;
         }
 
-        const bagDeltas = {};
+        let bagDeltas = {};
+        let paidOk = false;
         const res = await mutateStatCompat(bridge, (draft) => {
-          let rem = debt;
-          const useHigh = Math.min(high, Math.floor(rem / 10000));
-          if (useHigh > 0) {
-            writeBagQty(draft, '上品灵石', high - useHigh, readBagDesc(draft, '上品灵石'));
-            bagDeltas['上品灵石'] = useHigh;
-            rem -= useHigh * 10000;
-          }
-          const useMid = Math.min(mid, Math.floor(rem / 100));
-          if (useMid > 0) {
-            writeBagQty(draft, '中品灵石', mid - useMid, readBagDesc(draft, '中品灵石'));
-            bagDeltas['中品灵石'] = useMid;
-            rem -= useMid * 100;
-          }
-          if (rem > 0) {
-            const curLow = readBagQty(draft, '下品灵石');
-            if (curLow >= rem) {
-              writeBagQty(draft, '下品灵石', curLow - rem, readBagDesc(draft, '下品灵石'));
-              bagDeltas['下品灵石'] = rem;
-              rem = 0;
-            } else {
-              // Break 1 mid stone if needed
-              const curMidNow = readBagQty(draft, '中品灵石');
-              if (curMidNow >= 1) {
-                writeBagQty(draft, '中品灵石', curMidNow - 1, readBagDesc(draft, '中品灵石'));
-                bagDeltas['中品灵石'] = (bagDeltas['中品灵石'] || 0) + 1;
-                const change = 100 - rem;
-                writeBagQty(draft, '下品灵石', curLow + change, readBagDesc(draft, '下品灵石'));
-                bagDeltas['下品灵石'] = -change;
-                rem = 0;
-              }
-            }
-          }
+          const payRes = deductLowerStonesExact(draft, debt);
+          paidOk = payRes.ok;
+          bagDeltas = payRes.bagDeltas;
         });
-        if (!res?.ok) return;
+        if (!res?.ok || !paidOk) return;
 
         bridge.setWidgetState((prev) => ({ ...prev, debtLower: 0 }));
         recordRollback({ bagDeltas, debtDelta: debt }, `偿还债务 ${debt} 下品灵石（本息全清）`, res.anchor);
@@ -1076,7 +1111,12 @@ export default {
           pawnTickets: Math.max(0, Number(prev?.pawnTickets || 0) - 100),
         }));
         const gainText = peerId === 'xiuzhen-chat-group' ? '+9 群积分（诸天聊天群）' : '+90 星辉（万界天幕直播间）';
-        recordRollback({ ticketDelta: 100 }, `跨界灵汇：消耗 100 当票兑换 ${gainText}`);
+        const peerGain = peerId === 'xiuzhen-chat-group' ? 9 : 90;
+        const peerField = peerId === 'xiuzhen-chat-group' ? 'points' : 'giftPoints';
+        recordRollback(
+          { ticketDelta: 100, peerDeltas: [{ widgetId: peerId, field: peerField, delta: -peerGain }] },
+          `跨界灵汇：消耗 100 当票兑换 ${gainText}`
+        );
         bridge.notify('success', `跨界灵汇成功！已汇入 ${gainText}`);
         refreshViews();
       } finally {
@@ -1148,10 +1188,12 @@ export default {
             <div class="dyw-map-subview">
               <div class="dyw-map-card">
                 <div class="dyw-map-card-head"><span class="dyw-map-card-title">实物活当台（可付息赎回）</span><span class="dyw-map-pill">当票：${Number(st.pawnTickets || 0)}</span></div>
-                <select class="dyw-map-sel" data-pawn-sel="1">
-                  ${sellables.length ? sellables.map((c, idx) => `<option value="${idx}">[${esc(c.category)}] ${esc(c.name)}（持有 ${c.owned}）</option>`).join('') : '<option value="-1">暂无可典当随身资产</option>'}
-                </select>
-                <input type="number" min="1" value="1" class="dyw-map-inp" data-pawn-qty="1" ${!firstP || firstP.category === '器物' ? 'disabled' : ''} />
+                <div class="dyw-map-form-row">
+                  <select class="dyw-map-sel" data-pawn-sel="1">
+                    ${sellables.length ? sellables.map((c, idx) => `<option value="${idx}">[${esc(c.category)}] ${esc(c.name)}（持有 ${c.owned}）</option>`).join('') : '<option value="-1">暂无可典当随身资产</option>'}
+                  </select>
+                  <input type="number" min="1" value="1" class="dyw-map-inp" data-pawn-qty="1" ${!firstP || firstP.category === '器物' ? 'disabled' : ''} />
+                </div>
                 <div class="dyw-map-muted" data-pawn-preview="1">${firstP ? `预计活当入账：+${firstTickets} 当票（赎回需 ${Math.ceil(firstTickets * 1.2)} 当票）` : '请先准备随身资产'}</div>
                 <div class="dyw-map-btn-row"><button type="button" class="dyw-map-btn is-gold" data-act="pawn-live" ${sellables.length ? '' : 'disabled'}>📜 签契活当</button></div>
               </div>
@@ -1201,16 +1243,20 @@ export default {
           <div class="dyw-map-subview">
             <div class="dyw-map-card">
               <div class="dyw-map-card-head"><span class="dyw-map-card-title">主角寄拍台（包装溢价拍卖）</span><div class="dyw-map-btn-row"><button type="button" class="dyw-map-btn is-jade" data-act="req-lots">⟳ 征集新拍品</button>${canCrossRealmPeer() ? `<button type="button" class="dyw-map-btn" data-act="relay-live">📺 天幕实况转播</button>` : ''}</div></div>
-              <select class="dyw-map-sel" data-auc-sel="1">
-                ${sellables.length ? sellables.map((c, idx) => `<option value="${idx}">[${esc(c.category)}] ${esc(c.name)}（持有 ${c.owned}）</option>`).join('') : '<option value="-1">暂无可寄拍物品</option>'}
-              </select>
-              <select class="dyw-map-sel" data-auc-mult="1">
-                <option value="1.0">平实起拍（1.0× 估值）</option>
-                <option value="1.5" selected>上古遗迹包装（1.5× 溢价）</option>
-                <option value="2.2">仙帝秘藏造势（2.2× 狂热溢价）</option>
-              </select>
-              <input type="number" min="1" value="1" class="dyw-map-inp" data-auc-qty="1" ${!firstA || firstA.category === '器物' ? 'disabled' : ''} />
-              <input type="text" class="dyw-map-inp" data-auc-blurb="1" value="此物自古禁地秘境携出，疑似藏有大道残韵！" />
+              <div class="dyw-map-form-row">
+                <select class="dyw-map-sel" data-auc-sel="1">
+                  ${sellables.length ? sellables.map((c, idx) => `<option value="${idx}">[${esc(c.category)}] ${esc(c.name)}（持有 ${c.owned}）</option>`).join('') : '<option value="-1">暂无可寄拍物品</option>'}
+                </select>
+                <input type="number" min="1" value="1" class="dyw-map-inp" data-auc-qty="1" ${!firstA || firstA.category === '器物' ? 'disabled' : ''} />
+              </div>
+              <div class="dyw-map-form-row is-two">
+                <select class="dyw-map-sel" data-auc-mult="1">
+                  <option value="1.0">平实起拍（1.0× 估值）</option>
+                  <option value="1.5" selected>上古遗迹包装（1.5× 溢价）</option>
+                  <option value="2.2">仙帝秘藏造势（2.2× 狂热溢价）</option>
+                </select>
+                <input type="text" class="dyw-map-inp" data-auc-blurb="1" value="此物自古禁地秘境携出，疑似藏有大道残韵！" />
+              </div>
               <div class="dyw-map-muted" data-auc-preview="1">${firstA ? `预计落槌成交：约 ${firstEst >= 1000 ? `${Math.round(firstEst / 100)} 中品灵石` : `${firstEst} 下品灵石`}` : '请先选择寄拍物品'}</div>
               <div class="dyw-map-btn-row"><button type="button" class="dyw-map-btn is-gold" data-act="consign-auc" ${sellables.length ? '' : 'disabled'}>🔨 落槌开拍</button></div>
             </div>
@@ -1234,7 +1280,7 @@ export default {
             <span class="dyw-map-pill">当票 ${Number(st.pawnTickets || 0)}</span>
             ${Number(st.debtLower || 0) > 0 ? `<span class="dyw-map-pill is-warn">欠债 ${st.debtLower}</span>` : ''}
           </div>
-          ${!isBig ? `<button type="button" class="dyw-map-btn is-jade" data-act="open-big">⤢ 大屏</button>` : ''}
+          ${!isBig && !isMob ? `<button type="button" class="dyw-map-btn is-jade" data-act="open-big">⤢ 大屏</button>` : ''}
         </div>`;
 
       const tabsHtml = `
@@ -1332,7 +1378,7 @@ export default {
           aucQty.disabled = pick.category === '器物';
           if (pick.category === '器物') aucQty.value = '1';
         }
-        const q = pick.category === '器物' ? 1 : Math.max(1, Math.min(pick.owned, Math.floor(Number(aucQty?.value || 1))));
+        const q = pick.category === '器物' ? 1 : clampIntQty(aucQty?.value, pick.owned);
         const est = Math.max(25, Math.round(appraiseLowerValue(pick.category, pick.name, pick.info, q) * Number(aucMult?.value || 1.5)));
         aucPrev.textContent = `预计落槌成交：约 ${est >= 1000 ? `${Math.round(est / 100)} 中品灵石` : `${est} 下品灵石`}`;
       };
@@ -1363,7 +1409,7 @@ export default {
           pQty.disabled = pick.category === '器物';
           if (pick.category === '器物') pQty.value = '1';
         }
-        const q = pick.category === '器物' ? 1 : Math.max(1, Math.min(pick.owned, Math.floor(Number(pQty?.value || 1))));
+        const q = pick.category === '器物' ? 1 : clampIntQty(pQty?.value, pick.owned);
         const tk = Math.max(15, Math.round(appraiseLowerValue(pick.category, pick.name, pick.info, q) * 0.9));
         pPrev.textContent = `预计活当入账：+${tk} 当票（赎回需 ${Math.ceil(tk * 1.2)} 当票）`;
       };
@@ -1547,8 +1593,10 @@ export default {
       const restorePawns = [];
       const removeIntIds = new Set();
       const restoreInt = [];
+      const peerDeltas = [];
       let ticketDelta = 0;
       let debtDelta = 0;
+      let removeBidCount = 0;
 
       for (const rec of toConsume) {
         for (const [k, d] of Object.entries(rec.bagDeltas || {})) bagDeltas[k] = (bagDeltas[k] || 0) + Number(d || 0);
@@ -1561,8 +1609,12 @@ export default {
         for (const p of rec.restorePawns || []) restorePawns.push(p);
         for (const id of rec.removeIntIds || []) removeIntIds.add(id);
         for (const c of rec.restoreIntContracts || []) restoreInt.push(c);
+        for (const pd of Array.isArray(rec.peerDeltas) ? rec.peerDeltas : []) {
+          if (pd?.widgetId && pd?.field) peerDeltas.push(pd);
+        }
         ticketDelta += Number(rec.ticketDelta || 0);
         debtDelta += Number(rec.debtDelta || 0);
+        removeBidCount += Math.max(0, Math.floor(Number(rec.removeBidCount || 0)));
       }
 
       bridge.setWidgetState((prev) => {
@@ -1573,17 +1625,31 @@ export default {
           .map((l) => (revertLotIds.has(l.id) ? { ...l, sold: false, currentBidder: '玄天拍卖阁·起拍' } : l));
         const nextPawns = [...(prev?.activePawns || []).filter((p) => !removePawnIds.has(p.id)), ...restorePawns];
         const nextInt = [...(prev?.intangibleContracts || []).filter((c) => !removeIntIds.has(c.id)), ...restoreInt];
+        const prevBids = Array.isArray(prev?.bidLogs) ? prev.bidLogs : [];
+        const nextBids = removeBidCount > 0 ? prevBids.slice(0, Math.max(0, prevBids.length - removeBidCount)) : prevBids;
         return {
           ...prev,
           pawnTickets: Math.max(0, Number(prev?.pawnTickets || 0) + ticketDelta),
           debtLower: Math.max(0, Number(prev?.debtLower || 0) + debtDelta),
           lots: nextLots,
+          bidLogs: nextBids,
           activePawns: nextPawns,
           intangibleContracts: nextInt,
           floorSnapshots: nextSnaps,
           ingestedMainSwipes: pruneScopedFloorMap(prev?.ingestedMainSwipes, targetChatId, targetFloorNum, true).nextMap,
         };
       });
+
+      for (const pd of peerDeltas) {
+        bridge.setPeerWidgetState?.(
+          pd.widgetId,
+          (p) => ({
+            ...(p || {}),
+            [pd.field]: Math.max(0, Number(p?.[pd.field] || 0) + Number(pd.delta || 0)),
+          }),
+          { allowWhenLinkDisabled: true }
+        );
+      }
 
       if (Object.keys(bagDeltas).length > 0 || Object.keys(restoreArtifacts).length > 0 || removeArtifacts.size > 0 || removeArts.size > 0) {
         void mutateStatCompat(bridge, (draft) => {
