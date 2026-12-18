@@ -61,6 +61,7 @@ import {
   renderSymmetricDaoBodyCabin,
   renderUserAstrolabeInstrument,
   renderUserDualRingSvg,
+  renderUserEquipmentCabin,
   resolveFavDisplay,
   resolveRailGlowDot,
   resolveUserDualRings,
@@ -422,6 +423,7 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
     qyFilter: 'all',
     openQyKeys: new Set(),
     daoBodyOpen: false,
+    equipFoldOpen: true,
     sysCabinOpen: false,
     restrictedFoldOpen: false,
     jadeSpiritFoldOpen: false,
@@ -4872,6 +4874,8 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
       escapeHtml
     );
 
+    const equipmentHtml = renderUserEquipmentCabin(bonuses.heavenlyDao, uiMem.equipFoldOpen, escapeHtml);
+
     const daoBodyHtml = renderSymmetricDaoBodyCabin(heroGender, qiyunMap, uiMem.daoBodyOpen, escapeHtml, {
       supersededUserFortunes: supersedeInfo.supersededUserFortunes,
     });
@@ -4994,13 +4998,15 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
       ? [
           `功法+${hd.manualBonus}`,
           `灵根+${hd.spiritRootBonus}`,
-          `外物${hd.normalExternalBonus}/3`,
+          `装备+${hd.equipmentDcBonus ?? 0}`,
+          `外物${hd.normalExternalBonus}/10`,
           hd.fortuneSlotBonus > 0 ? '气运+15' : '气运+0',
         ]
       : [
           `功法+${hd.manualBonus}`,
           `灵根+${hd.spiritRootBonus}`,
-          `同阶外物 ${hd.normalExternalBonus}/3`,
+          `装备 +${hd.equipmentDcBonus ?? 0}`,
+          `外物 ${hd.normalExternalBonus}/10`,
           hd.fortuneSlotBonus > 0 ? '气运槽 +15' : '气运槽 +0',
         ];
     if ((bonuses.maxMultiplier || 1) > 1) {
@@ -5216,6 +5222,7 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
                         <div class="nyp-user-l2-scroll">
                           <div class="nyp-user-l2-qiyun-wrap${shouldFoldUserQiyunInit ? ' is-folded' : ''}">
                             ${astrolabeHtml}
+                            ${equipmentHtml}
                             ${daoBodyHtml}
                             ${sysCabinHtml}
                             ${(() => {
@@ -5303,10 +5310,12 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
       onSubfoldToggle: (kind, isOpen) => {
         if (kind === 'restricted') uiMem.restrictedFoldOpen = isOpen;
         else if (kind === 'jade-spirit') uiMem.jadeSpiritFoldOpen = isOpen;
+        else if (kind === 'equipment') uiMem.equipFoldOpen = isOpen;
       },
       onCollapseAllRight: () => {
         uiMem.openQyKeys.clear();
         uiMem.daoBodyOpen = false;
+        uiMem.equipFoldOpen = false;
         uiMem.sysCabinOpen = false;
         uiMem.restrictedFoldOpen = false;
         uiMem.jadeSpiritFoldOpen = false;
@@ -5410,9 +5419,53 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
       });
     });
 
-    // Fate Progression Workbench triggers inside Right-Pane User L2 Qiyun strip (delegated for lazy-hydrated template)
+    // Fate Progression Workbench & Equipment Slot toggles inside Right-Pane User L2 (delegated for lazy-hydrated template)
     if (wrapEl) {
       wrapEl.addEventListener('click', (ev) => {
+        const equipBtn = ev.target?.closest?.('[data-equip-toggle]');
+        if (equipBtn) {
+          ev.stopPropagation();
+          const itemName = equipBtn.getAttribute('data-equip-toggle') || '';
+          const nextAction = equipBtn.getAttribute('data-equip-next') || 'equip';
+          if (!itemName) return;
+          const mutatorFn = (draft) => {
+            const arts = draft?.主角?.器物;
+            if (!arts || typeof arts !== 'object' || !(itemName in arts)) return;
+            const item = arts[itemName];
+            if (!item || typeof item !== 'object') return;
+            const wear = Number(safeVal(item.损耗度) ?? 0);
+            if (Number.isFinite(wear) && wear >= 100) return;
+            item.状态 = nextAction === 'unequip' ? '未装备' : '已装备';
+          };
+          const mutateCall =
+            typeof hostAdapter.mutateStatDataSafeViaMvu === 'function'
+              ? hostAdapter.mutateStatDataSafeViaMvu(mutatorFn)
+              : typeof widgetHostDeps?.mutateStatData === 'function'
+                ? widgetHostDeps.mutateStatData(mutatorFn)
+                : null;
+          if (!mutateCall) {
+            hostAdapter.notifyHost?.('warning', '当前宿主未挂载 stat_data 写回接口');
+            return;
+          }
+          equipBtn.disabled = true;
+          Promise.resolve(mutateCall)
+            .then((res) => {
+              if (res?.ok) {
+                hostAdapter.notifyHost?.(
+                  'success',
+                  nextAction === 'unequip' ? `已卸下「${itemName}」并重算 DC` : `已装备「${itemName}」并重算 DC`
+                );
+                void refresh(true, { bypassFocusGuard: true });
+              }
+            })
+            .catch((err) => {
+              console.warn('[DaoyuanMysticEye] equipment toggle failed:', err);
+            })
+            .finally(() => {
+              equipBtn.disabled = false;
+            });
+          return;
+        }
         const fateBtn = ev.target?.closest?.('[data-fate-open]');
         if (!fateBtn) return;
         ev.stopPropagation();

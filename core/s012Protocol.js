@@ -489,7 +489,7 @@ export function classifyFortuneHeavenlyDaoSlot(qName, effText = '', qType = '') 
 
 /**
  * Two-stage priority parser for `stat_data.主角.灵根`:
- *  Stage 1: Explicit grade prefix (`天品 +3 / 地品 +2 / 玄品 +1 / 黄品·凡品 +0`) ALWAYS wins immediately
+ *  Stage 1: Explicit grade prefix (`天品 +4 / 地品 +2 / 玄品 +1 / 黄品·凡品 +0`) ALWAYS wins immediately
  *           (prevents `玄品异灵根` from being misread as `+2` or `黄品双灵根` as `+2`).
  *  Stage 2: Fallback to root form ONLY when no explicit grade word appears.
  */
@@ -502,7 +502,7 @@ export function parseSpiritRootBonus(spiritRootStr, isMortal = false) {
 
   // Stage 1: Explicit grade prefix takes absolute precedence
   if (/天品|仙品|神品|圣品|极品灵根/.test(s)) {
-    return { bonus: 3, tierLabel: '天品（+3）', source: 'explicit_tier' };
+    return { bonus: 4, tierLabel: '天品（+4）', source: 'explicit_tier' };
   }
   if (/地品/.test(s)) {
     return { bonus: 2, tierLabel: '地品（+2）', source: 'explicit_tier' };
@@ -516,7 +516,7 @@ export function parseSpiritRootBonus(spiritRootStr, isMortal = false) {
 
   // Stage 2: Root form fallback (only when no explicit grade keyword was found)
   if (/天灵根|极品单灵根|混沌灵根|仙灵根|神灵根|鸿蒙灵根|源初|先天道胎|先天纯阳圣骨|先天剑骨|单灵根/.test(s)) {
-    return { bonus: 3, tierLabel: '天品推算（+3）', source: 'form_fallback' };
+    return { bonus: 4, tierLabel: '天品推算（+4）', source: 'form_fallback' };
   }
   if (/地灵根|变异灵根|异灵根|雷灵根|冰灵根|风灵根|暗灵根|光灵根|剑灵根|太阴.*灵根|纯阳.*灵根|双灵根|真灵根/.test(s)) {
     return { bonus: 2, tierLabel: '地品推算（+2）', source: 'form_fallback' };
@@ -528,7 +528,7 @@ export function parseSpiritRootBonus(spiritRootStr, isMortal = false) {
 }
 
 /**
- * Parses highest learned manual grade from `stat_data.主角.功法` (non-stacking: 天+6 / 地+3 / 玄+1 / 黄+0).
+ * Parses highest learned manual grade from `stat_data.主角.功法` (non-stacking: 天+6 / 地+4 / 玄+2 / 黄+0).
  */
 export function parseHighestManualBonus(manualsMap, isMortal = false) {
   if (isMortal) return { bonus: 0, tierLabel: '凡人无功法加成', bestManualName: '' };
@@ -550,11 +550,11 @@ export function parseHighestManualBonus(manualsMap, isMortal = false) {
       b = 6;
       tier = '天阶（+6）';
     } else if (/地阶|地品|镇宗|上乘|灵诀|秘典/.test(blob)) {
-      b = 3;
-      tier = '地阶（+3）';
+      b = 4;
+      tier = '地阶（+4）';
     } else if (/玄阶|玄品|中乘/.test(blob)) {
-      b = 1;
-      tier = '玄阶（+1）';
+      b = 2;
+      tier = '玄阶（+2）';
     }
     if (b > bestBonus || (b === bestBonus && !bestName)) {
       bestBonus = b;
@@ -566,12 +566,189 @@ export function parseHighestManualBonus(manualsMap, isMortal = false) {
   return { bonus: bestBonus, tierLabel: bestTier, bestManualName: bestName };
 }
 
+const ARTIFACT_TIER_SPECS = [
+  {
+    test: (s) => /仙器/.test(s) && !/伪仙器|胚子/.test(s),
+    tier: 7,
+    tierLabel: '仙器',
+    thresholds: { 下品: 350, 中品: 390, 上品: 430, 极品: 470 },
+  },
+  {
+    test: (s) => /伪仙器|仙器胚子/.test(s),
+    tier: 6,
+    tierLabel: '伪仙器',
+    thresholds: { 下品: 285, 中品: 290, 上品: 295, 极品: 300 },
+  },
+  {
+    test: (s) => /先天灵宝/.test(s),
+    tier: 5,
+    tierLabel: '先天灵宝',
+    thresholds: { 下品: 205, 中品: 220, 上品: 245, 极品: 260 },
+  },
+  {
+    test: (s) => /通天灵宝|仿制灵宝|灵宝/.test(s),
+    tier: 4,
+    tierLabel: '通天灵宝',
+    thresholds: { 下品: 125, 中品: 140, 上品: 165, 极品: 180 },
+  },
+  {
+    test: (s) => /古宝/.test(s),
+    tier: 3,
+    tierLabel: '古宝',
+    thresholds: { 下品: 85, 中品: 90, 上品: 95, 极品: 100 },
+  },
+  {
+    test: (s) => /法宝/.test(s),
+    tier: 2,
+    tierLabel: '法宝',
+    thresholds: { 下品: 45, 中品: 50, 上品: 55, 极品: 60 },
+  },
+  {
+    test: (s) => /法器/.test(s),
+    tier: 1,
+    tierLabel: '法器',
+    thresholds: { 下品: 2, 中品: 8, 上品: 14, 极品: 20 },
+  },
+];
+
+/**
+ * Parses an entry from `stat_data.主角.器物` into equipment slot, v5.7 tier/quality, DC bonus, and state flags.
+ */
+export function parseArtifactEquipmentInfo(aName, aVal, baseDc = 0) {
+  const grade = String(safeVal(aVal?.等级) || '').trim();
+  const type = String(safeVal(aVal?.类型) || '').trim();
+  const desc = String(safeVal(aVal?.描述) || '').trim();
+  const status = String(safeVal(aVal?.状态) || '正常').trim() || '正常';
+  const rawWear = Number(safeVal(aVal?.损耗度) ?? 0);
+  const wear = Number.isFinite(rawWear) ? Math.max(0, Math.min(100, Math.round(rawWear))) : 0;
+
+  const gradeAndName = `${grade} ${aName}`;
+  const typeAndName = `${type} ${aName}`;
+
+  let quality = '下品';
+  let gradeDcBonus = 1;
+  if (/极品|顶品|绝品|至臻|帝兵|先天至宝/.test(gradeAndName)) {
+    quality = '极品';
+    gradeDcBonus = 5;
+  } else if (/上品|高品|上乘/.test(gradeAndName)) {
+    quality = '上品';
+    gradeDcBonus = 3;
+  } else if (/中品|中乘/.test(gradeAndName)) {
+    quality = '中品';
+    gradeDcBonus = 2;
+  } else if (/下品|凡品/.test(gradeAndName)) {
+    quality = '下品';
+    gradeDcBonus = 1;
+  } else if (/天阶|天品|仙品|帝品|八阶|七阶/.test(gradeAndName)) {
+    quality = '极品';
+    gradeDcBonus = 5;
+  } else if (/地阶|地品|六阶|五阶/.test(gradeAndName)) {
+    quality = '上品';
+    gradeDcBonus = 3;
+  } else if (/玄阶|玄品|四阶|三阶/.test(gradeAndName)) {
+    quality = '中品';
+    gradeDcBonus = 2;
+  }
+
+  let tier = 0;
+  let tierLabel = grade || type || '器物';
+  let reqDc = 0;
+  for (const spec of ARTIFACT_TIER_SPECS) {
+    if (spec.test(`${grade} ${type} ${aName}`)) {
+      tier = spec.tier;
+      tierLabel = spec.tierLabel;
+      reqDc = spec.thresholds[quality] || 0;
+      break;
+    }
+  }
+  if (tier === 0) {
+    if (/八阶|七阶/.test(gradeAndName)) {
+      tier = 6;
+      tierLabel = '七/八阶器物';
+      reqDc = 285;
+    } else if (/六阶|五阶/.test(gradeAndName)) {
+      tier = 4;
+      tierLabel = '五/六阶器物';
+      reqDc = 125;
+    } else if (/四阶|三阶/.test(gradeAndName)) {
+      tier = 2;
+      tierLabel = '三/四阶器物';
+      reqDc = 45;
+    } else if (/二阶|一阶/.test(gradeAndName)) {
+      tier = 1;
+      tierLabel = '一/二阶器物';
+      reqDc = 2;
+    }
+  }
+
+  let slot = 'weapon';
+  let slotLabel = '主战装备';
+  const utilityRe = /储物|纳戒|手镯|洞天|飞舟|灵舟|云梭|飞辇|楼船|遁行|代步|御兽袋|御兽牌/;
+  const armorRe = /法衣|道袍|仙裙|内甲|战甲|护甲|宝衣|护盾|盾|灵纱|防具|护身/;
+  const auxRe =
+    /阵盘|阵旗|阵法|丹炉|药鼎|炼器炉|器鼎|符笔|阵笔|玉简|留影石|灵灯|蒲团|罗盘|测灵|灵兽环|灵兽塔|辅助|聚灵|探察|疗伤|百艺/;
+  const offensiveWeaponRe = /剑|刀|枪|戟|鞭|弓|箭|印|锤|斧|铃|幡|刃/;
+
+  if (utilityRe.test(typeAndName)) {
+    slot = 'utility';
+    slotLabel = '储物遁行';
+  } else if (auxRe.test(type)) {
+    slot = 'auxiliary';
+    slotLabel = '辅助器物';
+  } else if (armorRe.test(type) || (armorRe.test(aName) && !offensiveWeaponRe.test(aName))) {
+    slot = 'armor';
+    slotLabel = '护身防具';
+  } else if (auxRe.test(aName) && !offensiveWeaponRe.test(aName)) {
+    slot = 'auxiliary';
+    slotLabel = '辅助器物';
+  }
+
+  let auxDcBonus = gradeDcBonus;
+  if (slot === 'armor' || slot === 'auxiliary') {
+    auxDcBonus = gradeDcBonus >= 3 ? 2 : 1;
+  } else if (slot === 'utility') {
+    auxDcBonus = gradeDcBonus >= 5 || tier >= 4 ? 1 : 0;
+  }
+
+  const isBroken = wear >= 100 || /损毁|破碎|报废|遗失|损坏/.test(status);
+  const isUnequipped = /未装备|已卸下|收起|未启用|未开启|休眠/.test(status);
+  const isDisabled = isBroken || isUnequipped || /封印|死寂|失效|不可用/.test(status);
+  const equipped = !isDisabled;
+  const isCrossRealm = Boolean(
+    (reqDc > 0 && reqDc - baseDc >= 25) || /帝兵|仙器|极道|越阶外物/.test(`${aName} ${grade} ${desc}`)
+  );
+
+  return {
+    name: aName,
+    grade,
+    type,
+    desc,
+    status,
+    wear,
+    slot,
+    slotLabel,
+    tier,
+    tierLabel,
+    quality,
+    reqDc,
+    gradeDcBonus,
+    auxDcBonus,
+    equipped,
+    isBroken,
+    isUnequipped,
+    isDisabled,
+    isCrossRealm,
+    isPrimaryActive: false,
+    activeDcContribution: 0,
+  };
+}
+
 /**
  * Pure read-only Heavenly Dao Effective DC Calculator strictly conforming to《修仙战斗系统·天道判定规则》.
  * Computes dual tracks:
  *  - `normalEffectiveDc = baseDc + manualBonus + spiritRootBonus + normalExternalBonus`
  *  - `activeFortuneDc   = normalEffectiveDc + fortuneSlotBonus` (`fortuneSlotBonus ∈ {0, 15}`)
- *  - `maxCapEffectiveDc = baseDc + manualBonus + spiritRootBonus + 3 + fortuneSlotBonus`
+ *  - `maxCapEffectiveDc = baseDc + manualBonus + spiritRootBonus + 10 + fortuneSlotBonus`
  */
 export function computeHeavenlyDaoEffectiveDc(statData, sidecarData = null) {
   const hero = statData?.主角 && typeof statData.主角 === 'object' ? statData.主角 : {};
@@ -579,7 +756,7 @@ export function computeHeavenlyDaoEffectiveDc(statData, sidecarData = null) {
   const baseDc = Math.max(0, parseRealDcNumber(realmStr) ?? 0);
   const isMortal =
     baseDc <= 0 &&
-    !/炼气|筑基|金丹|元婴|化神|炼虚|合体|大乘|渡劫|真仙|金仙|太乙|大罗|道祖/.test(realmStr);
+    !/炼气|筑基|金丹|元婴|化神|炼虚|合体|大乘|渡劫|真仙|金仙|玄仙|仙帝|超脱|太乙|大罗|道祖/.test(realmStr);
 
   const manualInfo = parseHighestManualBonus(hero.功法, isMortal);
   const rootInfo = parseSpiritRootBonus(hero.灵根, isMortal);
@@ -588,29 +765,39 @@ export function computeHeavenlyDaoEffectiveDc(statData, sidecarData = null) {
   let hasCrossRealmArtifact = false;
   const crossRealmArtifacts = [];
 
-  // 1. Active undamaged `主角.器物` (NEVER counts `储物袋`)
+  // 1. Parse `主角.器物` into 4 equipment slots (NEVER counts `储物袋`)
+  const equipmentSlots = {
+    weapon: [],
+    armor: [],
+    auxiliary: [],
+    utility: [],
+  };
+  const equipmentItems = [];
   const artifactsMap = hero.器物 && typeof hero.器物 === 'object' ? hero.器物 : {};
   for (const [aName, aVal] of Object.entries(artifactsMap)) {
     if (!aName || aName.startsWith('$') || !aVal || typeof aVal !== 'object') continue;
-    const wear = Number(safeVal(aVal.损耗度) ?? 0);
-    const st = String(safeVal(aVal.状态) || '正常').trim();
-    const grade = String(safeVal(aVal.等级) || '').trim();
-    const desc = String(safeVal(aVal.描述) || '').trim();
-    if (Number.isFinite(wear) && wear >= 100) continue;
-    if (/损毁|破碎|封印|死寂|失效|未启用|未开启|休眠|遗失|损坏|报废/.test(st)) continue;
-    if (/帝兵|仙器|至宝|越阶外物|极道/.test(`${aName} ${grade} ${desc}`)) {
+    const item = parseArtifactEquipmentInfo(aName, aVal, baseDc);
+    equipmentItems.push(item);
+    equipmentSlots[item.slot].push(item);
+    if (item.equipped && item.isCrossRealm) {
       hasCrossRealmArtifact = true;
       crossRealmArtifacts.push(aName);
     }
-    externalSources.push({ name: aName, category: '器物', bonus: 1 });
   }
 
-  // 2. Active non-suppressed fortunes (combat bodies -> same-realm external +1; non-negative -> fortune slot +15)
+  let mainArtifactBonus = 0;
+  let bestWeaponName = '';
+  let bestWeaponGradeLabel = '';
+  let auxExternalBonus = 0;
+  let equipmentDcBonus = 0;
+
+  // 2. Active non-suppressed fortunes (combat bodies -> auxiliary external +1; non-negative -> fortune slot +15)
   const qiyunMap = hero.气运 && typeof hero.气运 === 'object' ? hero.气运 : {};
   const sidecarComp =
     sidecarData?.气运补全 && typeof sidecarData.气运补全 === 'object' ? sidecarData.气运补全 : {};
   const eligibleFortuneNames = [];
   const negativeFortuneNames = [];
+  const combatBodySources = [];
   for (const [qName, qVal] of Object.entries(qiyunMap)) {
     if (!qName || qName.startsWith('$') || isQiyunItemSuppressed(qVal)) continue;
     const rawEff = String(safeVal(qVal?.效果) ?? safeVal(qVal?.描述) ?? '').trim();
@@ -627,7 +814,7 @@ export function computeHeavenlyDaoEffectiveDc(statData, sidecarData = null) {
       crossRealmArtifacts.push(qName);
     }
     if (cls.countsAsSameRealmExternal) {
-      externalSources.push({ name: qName, category: '体质/血脉', bonus: 1 });
+      combatBodySources.push(qName);
     }
     if (cls.eligibleForActiveFortune15) {
       eligibleFortuneNames.push(qName);
@@ -636,22 +823,119 @@ export function computeHeavenlyDaoEffectiveDc(statData, sidecarData = null) {
 
   // 3. Active combat-ready `stat_data.灵宠`
   const petsMap = statData?.灵宠 && typeof statData.灵宠 === 'object' ? statData.灵宠 : {};
+  const petSources = [];
   for (const [pName, pVal] of Object.entries(petsMap)) {
     if (!pName || pName.startsWith('$') || !pVal || typeof pVal !== 'object') continue;
     const st = String(safeVal(pVal.状态) || '正常').trim();
     const hp = parseRealBoundedPct(pVal.生命);
     if (hp !== null && hp <= 0) continue;
     if (/重伤|濒死|休眠|封印|死亡|阵亡|幼生未战|未孵化|昏迷|沉睡/.test(st)) continue;
-    externalSources.push({ name: pName, category: '灵宠', bonus: 1 });
+    petSources.push(pName);
+  }
+
+  if (!isMortal) {
+    // Main Combat Weapon: highest equipped weapon grade bonus (+1 / +2 / +3 / +5)
+    const activeWeapons = equipmentSlots.weapon.filter((w) => w.equipped);
+    if (activeWeapons.length > 0) {
+      activeWeapons.sort((a, b) => b.gradeDcBonus - a.gradeDcBonus || b.tier - a.tier);
+      const bestWeapon = activeWeapons[0];
+      bestWeapon.isPrimaryActive = true;
+      bestWeapon.activeDcContribution = bestWeapon.gradeDcBonus;
+      mainArtifactBonus = bestWeapon.gradeDcBonus;
+      bestWeaponName = bestWeapon.name;
+      bestWeaponGradeLabel = `${bestWeapon.quality}${bestWeapon.tierLabel}`;
+      equipmentDcBonus += bestWeapon.gradeDcBonus;
+      externalSources.push({
+        name: bestWeapon.name,
+        category: '主战装备',
+        bonus: bestWeapon.gradeDcBonus,
+        gradeLabel: bestWeaponGradeLabel,
+      });
+    }
+
+    // Auxiliary External Cap = 5 (primary armor + auxiliary gear + utility + combat bodies + combat pets)
+    let auxRemaining = 5;
+    const activeArmors = equipmentSlots.armor.filter((a) => a.equipped);
+    if (activeArmors.length > 0 && auxRemaining > 0) {
+      activeArmors.sort((a, b) => b.auxDcBonus - a.auxDcBonus || b.gradeDcBonus - a.gradeDcBonus || b.tier - a.tier);
+      const bestArmor = activeArmors[0];
+      const add = Math.min(auxRemaining, bestArmor.auxDcBonus);
+      if (add > 0) {
+        bestArmor.isPrimaryActive = true;
+        bestArmor.activeDcContribution = add;
+        auxRemaining -= add;
+        auxExternalBonus += add;
+        equipmentDcBonus += add;
+        externalSources.push({
+          name: bestArmor.name,
+          category: '护身防具',
+          bonus: add,
+          gradeLabel: `${bestArmor.quality}${bestArmor.tierLabel}`,
+        });
+      }
+    }
+
+    const activeAux = equipmentSlots.auxiliary.filter((a) => a.equipped && a.auxDcBonus > 0);
+    activeAux.sort((a, b) => b.auxDcBonus - a.auxDcBonus || b.tier - a.tier);
+    for (const auxItem of activeAux) {
+      if (auxRemaining <= 0) break;
+      const add = Math.min(auxRemaining, auxItem.auxDcBonus);
+      if (add > 0) {
+        auxItem.isPrimaryActive = true;
+        auxItem.activeDcContribution = add;
+        auxRemaining -= add;
+        auxExternalBonus += add;
+        equipmentDcBonus += add;
+        externalSources.push({
+          name: auxItem.name,
+          category: '辅助器物',
+          bonus: add,
+          gradeLabel: `${auxItem.quality}${auxItem.tierLabel}`,
+        });
+      }
+    }
+
+    const activeUtils = equipmentSlots.utility.filter((u) => u.equipped && u.auxDcBonus > 0);
+    for (const utilItem of activeUtils) {
+      if (auxRemaining <= 0) break;
+      const add = Math.min(auxRemaining, utilItem.auxDcBonus);
+      if (add > 0) {
+        utilItem.isPrimaryActive = true;
+        utilItem.activeDcContribution = add;
+        auxRemaining -= add;
+        auxExternalBonus += add;
+        equipmentDcBonus += add;
+        externalSources.push({
+          name: utilItem.name,
+          category: '储物遁行',
+          bonus: add,
+          gradeLabel: `${utilItem.quality}${utilItem.tierLabel}`,
+        });
+      }
+    }
+
+    for (const qName of combatBodySources) {
+      if (auxRemaining <= 0) break;
+      auxRemaining -= 1;
+      auxExternalBonus += 1;
+      externalSources.push({ name: qName, category: '体质/血脉', bonus: 1 });
+    }
+
+    for (const pName of petSources) {
+      if (auxRemaining <= 0) break;
+      auxRemaining -= 1;
+      auxExternalBonus += 1;
+      externalSources.push({ name: pName, category: '灵宠', bonus: 1 });
+    }
   }
 
   const rawExternalCount = externalSources.length;
-  const normalExternalBonus = Math.min(3, rawExternalCount);
+  const normalExternalBonus = mainArtifactBonus + auxExternalBonus;
   const fortuneSlotBonus = eligibleFortuneNames.length > 0 ? 15 : 0;
 
   const normalEffectiveDc = baseDc + manualInfo.bonus + rootInfo.bonus + normalExternalBonus;
   const activeFortuneDc = normalEffectiveDc + fortuneSlotBonus;
-  const maxCapEffectiveDc = baseDc + manualInfo.bonus + rootInfo.bonus + 3 + fortuneSlotBonus;
+  const maxCapEffectiveDc = baseDc + manualInfo.bonus + rootInfo.bonus + 10 + fortuneSlotBonus;
 
   const heroHp = parseRealBoundedPct(hero.生命) ?? 100;
   const heroEssence = parseRealBoundedPct(hero.精血) ?? 100;
@@ -664,6 +948,13 @@ export function computeHeavenlyDaoEffectiveDc(statData, sidecarData = null) {
     bestManualName: manualInfo.bestManualName,
     spiritRootBonus: rootInfo.bonus,
     spiritRootTierLabel: rootInfo.tierLabel,
+    mainArtifactBonus,
+    auxExternalBonus,
+    equipmentDcBonus,
+    equipmentSlots,
+    equipmentItems,
+    bestWeaponName,
+    bestWeaponGradeLabel,
     normalExternalBonus,
     rawExternalCount,
     externalSources,

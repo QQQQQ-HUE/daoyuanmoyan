@@ -1358,6 +1358,40 @@ export function buildNypShadowCss(themeKey, opts = {}) {
   .nyp-l2-subfold > summary::-webkit-details-marker { display: none; }
   .nyp-l2-subfold > summary:hover { color: #E2C285; }
   .nyp-l2-subfold[open] > summary .nyp-qy-chev { transform: rotate(180deg); color: #E2C285; }
+  .nyp-equip-cabin > summary b { color: #5AD2BA; font-weight: 700; }
+  .nyp-equip-body { display: flex; flex-direction: column; gap: 7px; padding: 4px 0 6px; min-width: 0; }
+  .nyp-equip-rule-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; padding: 5px 8px; border-radius: 7px; background: rgba(14,29,27,0.68); border: 1px solid rgba(226,194,133,0.18); font-size: 11.5px; color: #9EB5B0; }
+  .nyp-equip-rule-bar b { color: #E2C285; }
+  .nyp-equip-group { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 8px; background: rgba(11,23,21,0.62); border: 1px solid rgba(226,194,133,0.16); min-width: 0; }
+  .nyp-equip-group-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .nyp-equip-group-title { font-size: 12px; font-weight: 700; color: #E2C285; }
+  .nyp-equip-group-rule { font-size: 11px; color: #9EB5B0; }
+  .nyp-equip-group-list { display: flex; flex-direction: column; gap: 5px; }
+  .nyp-equip-row { display: flex; flex-direction: column; gap: 3px; padding: 6px 7px; border-radius: 7px; background: rgba(17,33,31,0.72); border: 1px solid rgba(226,194,133,0.16); min-width: 0; }
+  .nyp-equip-row.is-primary { border-color: rgba(90,210,186,0.45); background: linear-gradient(135deg, rgba(18,41,38,0.86) 0%, rgba(12,26,24,0.88) 100%); }
+  .nyp-equip-row.is-off { opacity: 0.72; border-style: dashed; }
+  .nyp-equip-row-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .nyp-equip-row-title { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
+  .nyp-equip-name { font-size: 12.5px; font-weight: 700; color: #EEF2EC; }
+  .nyp-equip-grade-pill { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; border: 1px solid rgba(226,194,133,0.34); background: rgba(226,194,133,0.14); color: #E2C285; }
+  .nyp-equip-grade-pill.is-top { border-color: rgba(242,186,134,0.62); background: linear-gradient(180deg, rgba(170,42,32,0.58) 0%, rgba(112,22,18,0.52) 100%); color: #FDE9C9; }
+  .nyp-equip-grade-pill.is-high { border-color: rgba(178,157,242,0.55); background: rgba(178,157,242,0.16); color: #D5C8FA; }
+  .nyp-equip-grade-pill.is-mid { border-color: rgba(90,210,186,0.48); background: rgba(90,210,186,0.14); color: #8AECE0; }
+  .nyp-equip-grade-pill.is-low { border-color: rgba(158,181,176,0.34); background: rgba(158,181,176,0.12); color: #C2D2CE; }
+  .nyp-equip-warn-pill { display: inline-flex; align-items: center; padding: 1px 5px; border-radius: 4px; font-size: 10.5px; font-weight: 600; border: 1px solid rgba(232,131,120,0.5); background: rgba(232,131,120,0.14); color: #F4A39A; }
+  .nyp-equip-row-ops { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .nyp-equip-dc-pill { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; border: 1px solid rgba(158,181,176,0.28); color: #9EB5B0; background: rgba(10,20,18,0.58); }
+  .nyp-equip-dc-pill.is-active { border-color: rgba(90,210,186,0.55); color: #5AD2BA; background: rgba(90,210,186,0.14); }
+  .nyp-equip-dc-pill.is-reserve { border-color: rgba(226,194,133,0.35); color: #E2C285; }
+  .nyp-equip-dc-pill.is-broken { border-color: rgba(232,131,120,0.48); color: #E88378; }
+  .nyp-equip-toggle-btn { padding: 2px 8px; border-radius: 5px; border: 1px solid rgba(90,210,186,0.48); background: rgba(90,210,186,0.14); color: #A6F4E7; font-size: 11px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+  .nyp-equip-toggle-btn:hover:not(:disabled) { background: rgba(90,210,186,0.26); }
+  .nyp-equip-toggle-btn.is-equipped { border-color: rgba(226,194,133,0.42); background: rgba(226,194,133,0.14); color: #E2C285; }
+  .nyp-equip-toggle-btn.is-equipped:hover:not(:disabled) { background: rgba(226,194,133,0.24); }
+  .nyp-equip-toggle-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .nyp-equip-row-meta { font-size: 11px; color: #9EB5B0; }
+  .nyp-equip-row-desc { font-size: 11.5px; color: #CBD6D3; line-height: 1.42; overflow-wrap: anywhere; }
+  .nyp-equip-empty { padding: 8px 10px; border-radius: 7px; border: 1px dashed rgba(226,194,133,0.22); color: #9EB5B0; font-size: 12px; text-align: center; }
   .nyp-empty-pane { padding: 18px 14px; text-align: center; color: #9EB5B0; font-size: 12.5px; }
 
   /* 电脑端专属物理隔离样式 (.nyp-wrap.is-desktop-mode) */

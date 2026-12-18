@@ -316,6 +316,9 @@ export function renderUserAstrolabeInstrument(opts, esc = escapeNypHtml) {
   const manualBonus = Number.isFinite(hd?.manualBonus) ? hd.manualBonus : 0;
   const spiritRootBonus = Number.isFinite(hd?.spiritRootBonus) ? hd.spiritRootBonus : 0;
   const normalExternalBonus = Number.isFinite(hd?.normalExternalBonus) ? hd.normalExternalBonus : 0;
+  const mainArtifactBonus = Number.isFinite(hd?.mainArtifactBonus) ? hd.mainArtifactBonus : 0;
+  const auxExternalBonus = Number.isFinite(hd?.auxExternalBonus) ? hd.auxExternalBonus : 0;
+  const equipmentDcBonus = Number.isFinite(hd?.equipmentDcBonus) ? hd.equipmentDcBonus : 0;
   const fortuneSlotBonus = Number.isFinite(hd?.fortuneSlotBonus)
     ? hd.fortuneSlotBonus
     : (Number(opts.fortuneSlotBonus) || 0);
@@ -331,7 +334,7 @@ export function renderUserAstrolabeInstrument(opts, esc = escapeNypHtml) {
   const canCrossRealmDesperate = Boolean(hd?.canCrossRealmDesperate ?? hd?.burstRef?.canDesperateCrossRealm);
 
   const powerNorm = Math.min(1, Math.max(0.24, (maxCapEffectiveDc + 8) / 115));
-  const slotRatio = ((normalExternalBonus / 3) * 0.5 + (fortuneSlotBonus > 0 ? 0.5 : 0));
+  const slotRatio = ((Math.min(10, normalExternalBonus) / 10) * 0.5 + (fortuneSlotBonus > 0 ? 0.5 : 0));
   const slotNorm = Math.min(1, Math.max(0.24, 0.24 + slotRatio * 0.72));
   const cultNorm = Math.min(1, Math.max(0.22, (Math.max(0, opts.cultivationPct || 0) + Math.max(0, opts.activeCount || 0) * 8) / 160));
   const antiNorm = opts.ignoreSuppression ? 0.96 : (opts.crossRealmDelta || 0) > 0 ? Math.min(0.88, Math.max(0.32, (opts.crossRealmDelta || 0) / 60)) : 0.28;
@@ -345,7 +348,7 @@ export function renderUserAstrolabeInstrument(opts, esc = escapeNypHtml) {
   const leftX = +(cx - antiNorm * rMax).toFixed(1);
 
   const powerStr = `战力 DC:${normalEffectiveDc}`;
-  const slotStr = `槽位 ${normalExternalBonus}/3${fortuneSlotBonus > 0 ? '·+15' : ''}`;
+  const slotStr = `槽位 ${normalExternalBonus}/10${fortuneSlotBonus > 0 ? '·+15' : ''}`;
   const cultStr = `修炼+${Math.max(0, Math.round(opts.cultivationPct || 0))}%`;
   const antiLabel = opts.ignoreSuppression
     ? '视界无视'
@@ -362,7 +365,9 @@ export function renderUserAstrolabeInstrument(opts, esc = escapeNypHtml) {
     `<span class="nyp-hd-fop">+</span>`,
     `<span class="nyp-hd-fpart"><em>灵根</em><b>${spiritRootBonus}</b></span>`,
     `<span class="nyp-hd-fop">+</span>`,
-    `<span class="nyp-hd-fpart"><em>外物</em><b>${normalExternalBonus}/3</b></span>`,
+    `<span class="nyp-hd-fpart" title="主战器物最高 +${mainArtifactBonus} / 辅助防具 +${auxExternalBonus}（含已装备器物合计 +${equipmentDcBonus}）"><em>装备</em><b>+${equipmentDcBonus}</b></span>`,
+    `<span class="nyp-hd-fop">+</span>`,
+    `<span class="nyp-hd-fpart" title="含防具、辅具、体质血脉与灵宠，上限 +5"><em>辅物</em><b>${auxExternalBonus}/5</b></span>`,
     `<span class="nyp-hd-fop">+</span>`,
     `<span class="nyp-hd-fpart is-slot"><em>气运槽</em><b>+${fortuneSlotBonus}</b></span>`,
   ].join('');
@@ -410,14 +415,127 @@ export function renderUserAstrolabeInstrument(opts, esc = escapeNypHtml) {
         </svg>
       </div>
     </div>
-    <div class="nyp-astro-formula-line" title="天道有效 DC 五段拆解：境界 + 功法(最高非未入门) + 灵根(品阶优先) + 同阶外物(上限+3) + 主动气运槽(+15封顶)">
+    <div class="nyp-astro-formula-line" title="天道有效 DC 拆解：境界 + 功法(天+6/地+4/玄+2) + 灵根(天+4/地+2/玄+1) + 主战装备(下+1/中+2/上+3/极+5) + 辅物(上限+5) + 气运槽(+15封顶)">
       ${formulaParts}
     </div>
     <div class="nyp-astro-rule-bar">
-      <div class="nyp-astro-rule-ladder">Δ0~3 双向交锋 · Δ4~14 同阶压制 · Δ15~29 大境界压制 · Δ≥30 绝对湮灭</div>
+      <div class="nyp-astro-rule-ladder">Δ0~5 双向交锋 · Δ6~24 同阶压制 · Δ25~49 跨境压制 · Δ≥50 绝对压制</div>
       <div class="nyp-astro-rule-burst">${esc(burstNotes.join(' · '))}</div>
     </div>
   </div>`;
+}
+
+export function renderUserEquipmentCabin(heavenlyDao, openState = true, esc = escapeNypHtml) {
+  const hd = heavenlyDao || {};
+  const slots = hd.equipmentSlots || { weapon: [], armor: [], auxiliary: [], utility: [] };
+  const allItems = Array.isArray(hd.equipmentItems) ? hd.equipmentItems : [];
+  const equippedCount = allItems.filter((it) => it.equipped).length;
+  const equipmentDcBonus = Number.isFinite(hd.equipmentDcBonus) ? hd.equipmentDcBonus : 0;
+  const mainArtifactBonus = Number.isFinite(hd.mainArtifactBonus) ? hd.mainArtifactBonus : 0;
+  const isMortal = Boolean(hd.isMortal);
+
+  const slotDefs = [
+    { key: 'weapon', title: '主战装备', rule: '取最高（下+1/中+2/上+3/极+5）' },
+    { key: 'armor', title: '护身防具', rule: '取最高护具（下中+1 / 上极+2）' },
+    { key: 'auxiliary', title: '辅助器物', rule: '阵盘/器鼎等计入辅物（上限+5）' },
+    { key: 'utility', title: '储物遁行', rule: '灵宝级及以上额外 +1' },
+  ];
+
+  const getQualityCls = (quality) => {
+    if (quality === '极品') return 'is-top';
+    if (quality === '上品') return 'is-high';
+    if (quality === '中品') return 'is-mid';
+    return 'is-low';
+  };
+
+  const groupsHtml = slotDefs
+    .map((def) => {
+      const items = Array.isArray(slots[def.key]) ? slots[def.key] : [];
+      if (items.length === 0) return '';
+      const rowsHtml = items
+        .map((item) => {
+          const gradeLabel = item.grade || `${item.quality}${item.tierLabel}`;
+          let dcBadgeText = '';
+          let dcBadgeCls = 'is-idle';
+          if (item.isBroken) {
+            dcBadgeText = '已损毁 · +0';
+            dcBadgeCls = 'is-broken';
+          } else if (!item.equipped) {
+            dcBadgeText = '未装备 · +0';
+            dcBadgeCls = 'is-unequipped';
+          } else if (isMortal) {
+            dcBadgeText = '凡躯未启 · +0';
+            dcBadgeCls = 'is-idle';
+          } else if (item.activeDcContribution > 0) {
+            dcBadgeText = `生效 +${item.activeDcContribution} DC`;
+            dcBadgeCls = 'is-active';
+          } else if (item.slot === 'weapon') {
+            dcBadgeText = `备用（品阶 +${item.gradeDcBonus}）`;
+            dcBadgeCls = 'is-reserve';
+          } else if (item.auxDcBonus > 0) {
+            dcBadgeText = `辅物满槽（潜在 +${item.auxDcBonus}）`;
+            dcBadgeCls = 'is-reserve';
+          } else {
+            dcBadgeText = '日常功能 · +0';
+            dcBadgeCls = 'is-idle';
+          }
+
+          const warnHtml = item.isCrossRealm
+            ? `<span class="nyp-equip-warn-pill" title="高于自身境界较多，强行催动易遭反噬">${item.reqDc > 0 ? `越阶·需DC:${item.reqDc}` : '越阶重宝'}</span>`
+            : '';
+          const wearText = item.wear > 0 ? `损耗 ${item.wear}%` : '完好';
+          const toggleBtnHtml = item.isBroken
+            ? `<button type="button" class="nyp-equip-toggle-btn is-disabled" disabled>已损毁</button>`
+            : item.equipped
+              ? `<button type="button" class="nyp-equip-toggle-btn is-equipped" data-equip-toggle="${esc(item.name)}" data-equip-next="unequip" title="卸下后不再计入有效 DC">卸下</button>`
+              : `<button type="button" class="nyp-equip-toggle-btn" data-equip-toggle="${esc(item.name)}" data-equip-next="equip" title="装备后按品阶计入有效 DC">装备</button>`;
+
+          return `<div class="nyp-equip-row${item.equipped ? '' : ' is-off'}${item.isPrimaryActive ? ' is-primary' : ''}">
+            <div class="nyp-equip-row-top">
+              <div class="nyp-equip-row-title">
+                <span class="nyp-equip-name">${esc(item.name)}</span>
+                <span class="nyp-equip-grade-pill ${getQualityCls(item.quality)}">${esc(gradeLabel)}</span>
+                ${warnHtml}
+              </div>
+              <div class="nyp-equip-row-ops">
+                <span class="nyp-equip-dc-pill ${dcBadgeCls}">${esc(dcBadgeText)}</span>
+                ${toggleBtnHtml}
+              </div>
+            </div>
+            <div class="nyp-equip-row-meta">
+              <span>${esc(item.type || item.tierLabel)} · ${esc(wearText)} · 状态：${esc(item.status)}</span>
+            </div>
+            ${item.desc ? `<div class="nyp-equip-row-desc">${esc(item.desc)}</div>` : ''}
+          </div>`;
+        })
+        .join('');
+
+      return `<div class="nyp-equip-group">
+        <div class="nyp-equip-group-head">
+          <span class="nyp-equip-group-title">${esc(def.title)}</span>
+          <span class="nyp-equip-group-rule">${esc(def.rule)}</span>
+        </div>
+        <div class="nyp-equip-group-list">${rowsHtml}</div>
+      </div>`;
+    })
+    .filter(Boolean)
+    .join('');
+
+  const bodyHtml = allItems.length > 0
+    ? `<div class="nyp-equip-rule-bar">
+        <span>主战最高 <b>+${mainArtifactBonus}</b> · 装备总增幅 <b>+${equipmentDcBonus} DC</b></span>
+        <span>${isMortal ? '凡人境暂不激活器物 DC' : '切换「装备/卸下」实时重算有效 DC'}</span>
+      </div>
+      ${groupsHtml}`
+    : `<div class="nyp-equip-empty">当前「主角.器物」空置，获得法器、法宝、法衣或阵盘后将自动按品阶归槽并结算 DC。</div>`;
+
+  return `<details class="nyp-equip-cabin nyp-l2-subfold" data-subfold="equipment"${openState ? ' open' : ''}>
+    <summary>
+      <span>⚔ 随身装备栏（已装 ${equippedCount}/${allItems.length} · <b>装备 DC +${equipmentDcBonus}</b>）</span>
+      <span class="nyp-qy-chev">▾</span>
+    </summary>
+    <div class="nyp-equip-body">${bodyHtml}</div>
+  </details>`;
 }
 
 export function renderSymmetricDaoBodyCabin(heroGender, qiyunMap, openState = true, esc = escapeNypHtml, opts = {}) {
