@@ -331,6 +331,37 @@ const appraiseLowerValue = (cat, name, info, qty = 1) => {
   return Math.max(20, Math.round(unit * Math.max(1, qty)));
 };
 
+const normalizeVaultItemFromSpec = (raw, explicitId, defaultTag = '散修绝当') => {
+  const kind = String(raw?.kind || '器物').trim();
+  let grade = String(raw?.grade || (kind === '器物' ? '上品古宝' : '珍品')).trim();
+  let defaultSealed = Boolean(raw?.defaultSealed);
+  if (kind === '器物' && /仙器/.test(grade)) {
+    if (!/伪仙器/.test(grade)) grade = '极品伪仙器';
+    defaultSealed = true;
+  }
+  return {
+    id: String(explicitId || `vs_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`),
+    poolKey: String(raw?.key || ''),
+    name: String(raw?.name || '神秘死当品'),
+    itemKey: raw?.itemKey ? String(raw.itemKey) : undefined,
+    kind,
+    grade,
+    manualType: raw?.manualType ? String(raw.manualType) : undefined,
+    slot: String(raw?.slot || 'main'),
+    dc_req: Number.isFinite(Number(raw?.dc_req)) ? Number(raw.dc_req) : 90,
+    dc_bonus: Number.isFinite(Number(raw?.dc_bonus)) ? Number(raw.dc_bonus) : 3,
+    categories: Array.isArray(raw?.categories) ? [...raw.categories] : ['攻伐'],
+    visible_aura: String(raw?.visible_aura || '灵光内蕴'),
+    quirk: String(raw?.quirk || ''),
+    defaultSealed,
+    qty: Math.max(1, Math.floor(Number(raw?.qty || 1))),
+    costTickets: Math.max(30, Math.floor(Number(raw?.costTickets || 150))),
+    sourceTag: String(raw?.sourceTag || defaultTag),
+    desc: String(raw?.desc || '万界当铺流拍死当藏品'),
+    sold: false,
+  };
+};
+
 export default {
   id: 'myriad-auction-pawn',
   version: '1.0.0',
@@ -505,14 +536,100 @@ export default {
       },
     ];
 
-    const VAULT_GOODS = [
-      { id: 'v_zhuji', name: '筑基丹 ×1', itemKey: '筑基丹', kind: '丹药', costTickets: 80, qty: 1, desc: '暗库绝当品，炼气冲筑基硬通货。' },
-      { id: 'v_ningjin', name: '凝金丹 ×1', itemKey: '凝金丹', kind: '丹药', costTickets: 150, qty: 1, desc: '暗库压箱灵丹，筑基冲金丹必备。' },
-      { id: 'v_unseal', name: '洗印解封契 ×1', itemKey: '洗印解封契', kind: '符箓', costTickets: 110, qty: 1, desc: '万界当铺特制契印（可抵黑市洗印/解封手信）。' },
-      { id: 'v_sword', name: '青霜寒光剑', kind: '器物', costTickets: 360, grade: '极品古宝', slot: 'main', dc_req: 100, dc_bonus: 5, categories: ['攻伐', '遁行'], visible_aura: '寒霜内敛', quirk: '死当孤品，剑身轻灵极适合越阶奇袭', desc: '万界当铺绝当藏品，极品古宝级本命飞剑。' },
-      { id: 'v_armor', name: '太乙避劫甲', kind: '器物', costTickets: 620, grade: '上品通天灵宝', slot: 'armor', dc_req: 165, dc_bonus: 3, categories: ['防御', '镇邪'], visible_aura: '道韵平稳', quirk: '可偏转一道同阶必杀灵光', desc: '上品通天灵宝护甲，稳健防身重宝。' },
-      { id: 'v_ring', name: '乾坤混元戒', kind: '器物', costTickets: 1100, grade: '极品先天灵宝', slot: 'accessory', dc_req: 260, dc_bonus: 5, categories: ['储物', '增幅', '辅助'], visible_aura: '宝光内藏', quirk: '内含千里灵田洞天，挂辅物槽提供顶尖加成', desc: '先天灵宝级储物辅助奇珍，当铺压轴暗宝。' },
+    const VAULT_SOURCE_TAGS = ['散修绝当', '秘境残宝', '大能死当', '古宗遗珍'];
+
+    const DEAD_PAWN_POOL = [
+      // Tier 1: 炼气·筑基
+      { key: 'dp_juqi', tier: 1, name: '聚气散 ×3', itemKey: '聚气散', kind: '丹药', grade: '一阶灵散', costTickets: 45, qty: 3, desc: '散修典当的聚灵散剂，助炼气期快速攒满气海。' },
+      { key: 'dp_zhuji', tier: 1, name: '筑基丹 ×1', itemKey: '筑基丹', kind: '丹药', grade: '一阶破境丹', costTickets: 80, qty: 1, desc: '暗库绝当品，炼气冲筑基硬通货。' },
+      { key: 'dp_wenyang', tier: 1, name: '百年温阳草 ×1', itemKey: '百年温阳草', kind: '灵药', grade: '百年灵药', costTickets: 65, qty: 1, desc: '可喂韩天尊小绿瓶催熟或直用于炼丹辅药。' },
+      { key: 'dp_nuoyi', tier: 1, name: '小挪移保命符 ×1', itemKey: '小挪移保命符', kind: '符箓', grade: '一阶保命符', costTickets: 90, qty: 1, desc: '激发生效瞬间遁出十里，绝境保命之选。' },
+      { key: 'dp_qingxuan', tier: 1, name: '青玄飞剑', kind: '器物', tierNum: 1, grade: '上品法器', slot: 'main', dc_req: 20, dc_bonus: 3, categories: ['攻伐', '御剑'], visible_aura: '青芒沉稳', quirk: '轻灵顺手，筑基期亦可越阶略占上风', costTickets: 130, desc: '剑修死当之上品本命飞剑。' },
+      { key: 'dp_bichen', tier: 1, name: '避尘法衣', kind: '器物', tierNum: 1, grade: '上品法器', slot: 'armor', dc_req: 20, dc_bonus: 3, categories: ['防御', '避尘'], visible_aura: '素雅内敛', quirk: '水火不侵且能隐去大半灵力波动', costTickets: 120, desc: '大宗内门流出的上品避尘法衣。' },
+      { key: 'dp_naxu', tier: 1, name: '纳虚储物戒', kind: '器物', tierNum: 1, grade: '极品法器', slot: 'accessory', dc_req: 25, dc_bonus: 5, categories: ['储物', '辅助'], visible_aura: '灵光内蕴', quirk: '饰品位提供顶尖法器加值并微幅敛息', costTickets: 160, desc: '罕见极品法器级古朴储物戒。' },
+      { key: 'dp_qingyun_art', tier: 1, name: '青云御剑诀', kind: '功法', tier: 1, grade: '玄品', manualType: '剑道功法', costTickets: 145, desc: '玄品上乘御剑总纲，修成可增幅飞剑威能。' },
+      // Tier 2: 金丹·元婴
+      { key: 'dp_ningjin', tier: 2, name: '凝金丹 ×1', itemKey: '凝金丹', kind: '丹药', grade: '二阶破境丹', costTickets: 150, qty: 1, desc: '暗库压箱灵丹，筑基冲金丹必备。' },
+      { key: 'dp_huaying', tier: 2, name: '化婴丹 ×1', itemKey: '化婴丹', kind: '丹药', grade: '三阶破境丹', costTickets: 240, qty: 1, desc: '金丹大圆满破丹成婴关键宝丹。' },
+      { key: 'dp_unseal', tier: 2, name: '洗印解封契 ×1', itemKey: '洗印解封契', kind: '符箓', grade: '特制契印', costTickets: 110, qty: 1, desc: '万界当铺特制契印（可抵黑市洗印/解封手信）。' },
+      { key: 'dp_zihou', tier: 2, name: '千年紫猴花 ×1', itemKey: '千年紫猴花', kind: '灵药', grade: '千年主药', costTickets: 175, qty: 1, desc: '炼制二三阶灵丹的千年稀有主药。' },
+      { key: 'dp_chiyan', tier: 2, name: '赤焰金精剑', kind: '器物', tier: 2, grade: '上品法宝', slot: 'main', dc_req: 60, dc_bonus: 3, categories: ['攻伐', '火行'], visible_aura: '炽烈内藏', quirk: '蕴含火煞金精，斩破阴邪鬼物尤具奇效', costTickets: 290, desc: '金丹老祖绝当之炽烈本命飞剑。' },
+      { key: 'dp_xuangui', tier: 2, name: '玄龟墨玉甲', kind: '器物', tier: 2, grade: '极品法宝', slot: 'armor', dc_req: 65, dc_bonus: 5, categories: ['防御', '镇岳'], visible_aura: '厚重古拙', quirk: '硬抗元婴初期一击而不碎', costTickets: 340, desc: '北溟玄龟背甲祭炼而成的极品防御法宝。' },
+      { key: 'dp_sword', tier: 2, name: '青霜寒光剑', kind: '器物', tier: 2, grade: '极品古宝', slot: 'main', dc_req: 100, dc_bonus: 5, categories: ['攻伐', '遁行'], visible_aura: '寒霜内敛', quirk: '死当孤品，剑身轻灵极适合越阶奇袭', costTickets: 360, desc: '万界当铺绝当藏品，极品古宝级本命飞剑。' },
+      { key: 'dp_xingchen_art', tier: 2, name: '星辰引灵诀', kind: '功法', tier: 2, grade: '地品', manualType: '吐纳灵诀', costTickets: 320, desc: '地品炼气大法，夜间引星辉淬炼灵力事半功倍。' },
+      // Tier 3: 化神·炼虚·合体
+      { key: 'dp_shenyou', tier: 3, name: '相生神游丹 ×1', itemKey: '相生神游丹', kind: '丹药', grade: '四阶破境丹', costTickets: 390, qty: 1, desc: '助化神元神淬炼神识、冲击炼虚的稀有灵丹。' },
+      { key: 'dp_xuhe', tier: 3, name: '虚合破元丹 ×1', itemKey: '虚合破元丹', kind: '丹药', grade: '五阶破境丹', costTickets: 520, qty: 1, desc: '炼虚冲击合体期破境秘丹。' },
+      { key: 'dp_tiangang', tier: 3, name: '天罡合体丹 ×1', itemKey: '天罡合体丹', kind: '丹药', grade: '六阶破境丹', costTickets: 660, qty: 1, desc: '稳固合体期法则根基的高阶灵丹。' },
+      { key: 'dp_bingxin', tier: 3, name: '万年冰心莲 ×1', itemKey: '万年冰心莲', kind: '灵药', grade: '万年神药', costTickets: 440, qty: 1, desc: '平抑心魔劫与淬炼元神的万年寒属性灵草。' },
+      { key: 'dp_straw', tier: 3, name: '替死稻草人 ×1', kind: '器物', tier: 3, grade: '上品古宝', slot: 'trump', dc_req: 115, dc_bonus: 3, categories: ['替死', '保命'], visible_aura: '平平无奇', quirk: '底牌位主动/濒死触发替死，用后即焚', costTickets: 410, desc: '巫道大能死当的战略保命底牌。' },
+      { key: 'dp_armor', tier: 3, name: '太乙避劫甲', kind: '器物', tier: 3, grade: '上品通天灵宝', slot: 'armor', dc_req: 165, dc_bonus: 3, categories: ['防御', '镇邪'], visible_aura: '道韵平稳', quirk: '可偏转一道同阶必杀灵光', costTickets: 620, desc: '上品通天灵宝护甲，稳健防身重宝。' },
+      { key: 'dp_zhenyue', tier: 3, name: '镇岳玄重印', kind: '器物', tier: 3, grade: '极品通天灵宝', slot: 'main', dc_req: 175, dc_bonus: 5, categories: ['攻伐', '镇压'], visible_aura: '道韵内敛', quirk: '一印砸落镇封百丈灵脉与遁光', costTickets: 780, desc: '上古战宗镇派重宝流落当铺。' },
+      { key: 'dp_taixu_art', tier: 3, name: '太虚隐脉经', kind: '功法', tier: 3, grade: '天品', manualType: '隐匿神通', costTickets: 740, desc: '天品匿息神功，可瞒过大能神识初探。' },
+      // Tier 4: 大乘·渡劫（封顶伪仙器自封）
+      { key: 'dp_xuling', tier: 4, name: '虚灵丹 ×1', itemKey: '虚灵丹', kind: '丹药', grade: '七阶秘丹', costTickets: 820, qty: 1, desc: '大乘期淬炼仙灵之气与稳固道境的稀世丹药。' },
+      { key: 'dp_dujie', tier: 4, name: '渡劫仙丹 ×1', itemKey: '渡劫仙丹', kind: '丹药', grade: '八阶渡劫丹', costTickets: 1180, qty: 1, desc: '抗御九重仙雷天劫的保命至宝灵丹。' },
+      { key: 'dp_xueyu', tier: 4, name: '十万年血玉参 ×1', itemKey: '十万年血玉参', kind: '灵药', grade: '十万年宝药', costTickets: 760, qty: 1, desc: '滴血重生级天地灵粹，亦可炼入渡劫仙丹。' },
+      { key: 'dp_bilei', tier: 4, name: '破劫避雷符 ×1', itemKey: '破劫避雷符', kind: '符箓', grade: '八阶战略符', costTickets: 720, qty: 1, desc: '削弱三成雷劫天威的高阶破劫玉符。' },
+      { key: 'dp_ring', tier: 4, name: '乾坤混元戒', kind: '器物', tier: 4, grade: '极品先天灵宝', slot: 'accessory', dc_req: 260, dc_bonus: 5, categories: ['储物', '增幅', '辅助'], visible_aura: '宝光内藏', quirk: '内含千里灵田洞天，挂辅物槽提供顶尖加成', costTickets: 1100, desc: '先天灵宝级储物辅助奇珍，当铺压轴暗宝。' },
+      { key: 'dp_jiuxiao', tier: 4, name: '九霄玄雷甲', kind: '器物', tier: 4, grade: '上品先天灵宝', slot: 'armor', dc_req: 255, dc_bonus: 3, categories: ['防御', '御雷'], visible_aura: '紫电沉寂', quirk: '吸收部分雷劫之力反哺肉身', costTickets: 980, desc: '大乘尊者押当的御雷先天战甲。' },
+      { key: 'dp_sword_embryo', tier: 4, name: '太古星陨剑胚', kind: '器物', tier: 4, grade: '极品伪仙器', slot: 'main', dc_req: 310, dc_bonus: 5, categories: ['攻伐', '破界'], visible_aura: '星辉黯淡', quirk: '器灵自封（需李七夜启封），解封前亦能斩破大乘护罩', defaultSealed: true, costTickets: 1650, desc: '万古死当的伪仙器残胚，当前处于器灵自我封印态。' },
+      { key: 'dp_hunyuan_art', tier: 4, name: '混元道经残卷', kind: '功法', tier: 4, grade: '仙品残卷', manualType: '大道总纲', costTickets: 1480, desc: '残缺的仙品大道法门，参悟可大幅提升突破把握。' },
     ];
+
+    const detectRealmTier = (stat) => {
+      const realm = String(unwrapMvuVal(stat?.主角?.境界) || '');
+      if (/(?:大乘|渡劫|地仙|真仙|玄仙|金仙|仙王|仙帝)/.test(realm)) return { tier: 4, label: '大乘·渡劫货架' };
+      if (/(?:化神|炼虚|合体|分神|大能)/.test(realm)) return { tier: 3, label: '化神·合体货架' };
+      if (/(?:金丹|元婴|结丹)/.test(realm)) return { tier: 2, label: '金丹·元婴货架' };
+      return { tier: 1, label: '炼气·筑基货架' };
+    };
+
+    const extractWorldDayKey = (stat) => {
+      const raw = String(unwrapMvuVal(stat?.世界?.当前时间) || '').trim();
+      if (!raw) return 'day_default';
+      const cleaned = raw.replace(/[·\-\s]+(?:\d{1,2}点\d{0,2}分?|[子丑寅卯辰巳午未申酉戌亥]时.*)$/i, '').trim();
+      return cleaned || raw;
+    };
+
+    const pickShuffled = (arr) => {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+
+    const rollVaultShelf = (stat, count = 6, excludeNames = []) => {
+      const { tier } = detectRealmTier(stat);
+      const excludeSet = new Set(excludeNames);
+      const lowerTier = Math.max(1, tier - 1);
+      const higherTier = Math.min(4, tier + 1);
+      const picked = [];
+      const usedKeys = new Set();
+
+      const drawFromPool = (pool, maxN, preferFresh = true) => {
+        const fresh = pickShuffled(pool.filter((p) => !usedKeys.has(p.key) && (!preferFresh || !excludeSet.has(p.name))));
+        const rest = preferFresh
+          ? pickShuffled(pool.filter((p) => !usedKeys.has(p.key) && excludeSet.has(p.name)))
+          : [];
+        for (const item of [...fresh, ...rest]) {
+          if (picked.length >= count || maxN <= 0) break;
+          usedKeys.add(item.key);
+          const tag = VAULT_SOURCE_TAGS[Math.floor(Math.random() * VAULT_SOURCE_TAGS.length)];
+          picked.push(normalizeVaultItemFromSpec(item, `vs_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, tag));
+          maxN -= 1;
+        }
+      };
+
+      const itemTier = (p) => Number(p.tier || p.tierNum || 1);
+      drawFromPool(DEAD_PAWN_POOL.filter((p) => itemTier(p) === tier), 4);
+      drawFromPool(DEAD_PAWN_POOL.filter((p) => itemTier(p) === lowerTier), 1);
+      drawFromPool(DEAD_PAWN_POOL.filter((p) => itemTier(p) === higherTier), 1);
+      if (picked.length < count) drawFromPool(DEAD_PAWN_POOL, count - picked.length, false);
+      return picked;
+    };
 
     const INTANGIBLE_OFFERS = [
       { id: 'int_lifespan', label: '典当十年寿元', tickets: 180, redeemCost: 234, desc: '抽取十年精元封入当票，外貌微现沧桑，可随时以 234 当票赎回。' },
@@ -521,8 +638,18 @@ export default {
     ];
 
     const ensureState = () => {
+      const stat = (typeof bridge.getStatData === 'function' ? bridge.getStatData() : {}) || {};
       const st = bridge.getWidgetState() || {};
-      if (st.initialized) return st;
+      if (st.initialized) {
+        if (!Array.isArray(st.vaultShelf) || st.vaultShelf.length === 0) {
+          return bridge.setWidgetState((prev) => ({
+            ...prev,
+            vaultShelf: rollVaultShelf(stat, 6),
+            lastFreeVaultDay: typeof prev?.lastFreeVaultDay === 'string' ? prev.lastFreeVaultDay : '',
+          }));
+        }
+        return st;
+      }
       const realHost = isRealSillyTavernHost();
       const anchor = resolveLiveChatAndFloor(null, st);
       const seeded = {
@@ -531,6 +658,8 @@ export default {
         pawnTickets: realHost ? 0 : 180,
         debtLower: 0,
         lots: clonePlain(DEFAULT_LOTS),
+        vaultShelf: rollVaultShelf(stat, 6),
+        lastFreeVaultDay: '',
         bidLogs: realHost
           ? ['✦ 诸天拍卖台与万界当铺已开市，可上架寄拍或征集本期拍品。']
           : ['✦ 大周仙朝皇室、血煞魔宗长老与天机阁神秘客已入席贵宾包厢。'],
@@ -954,48 +1083,168 @@ export default {
       refreshViews();
     };
 
-    // 4. Vault Buy & Debt Borrow/Repay
-    const handleVaultBuy = async (spec) => {
+    // 4. Vault Shelf Buy, Refresh, Blind Box & Debt Borrow/Repay
+    const grantVaultSpecStat = async (spec) => {
+      const stat = (typeof bridge.getStatData === 'function' ? bridge.getStatData() : {}) || {};
+      const prevArts = getSectionObj(stat, '器物', false) || {};
+      const prevManuals = getSectionObj(stat, '功法', false) || {};
+      const isArtf = spec.kind === '器物';
+      const isManual = spec.kind === '功法';
+      const artfObj = isArtf ? buildStructuredArtifact(spec) : null;
+      const manualObj = isManual
+        ? {
+            类型: spec.manualType || '死当孤本',
+            品阶: spec.grade || '玄品',
+            境界: '入门',
+            熟练度: 0,
+            描述: spec.desc || spec.name,
+          }
+        : null;
+      const prevArtf = isArtf && spec.name in prevArts ? clonePlain(prevArts[spec.name]) : null;
+      const prevManual = isManual && spec.name in prevManuals ? clonePlain(prevManuals[spec.name]) : null;
+      const bagKey = spec.itemKey || spec.name;
+      const bagQty = Math.max(1, Math.floor(Number(spec.qty || 1)));
+
+      const res = await mutateStatCompat(bridge, (draft) => {
+        if (artfObj) {
+          const arts = getSectionObj(draft, '器物', true);
+          arts[spec.name] = clonePlain(artfObj);
+        } else if (manualObj) {
+          const gf = getSectionObj(draft, '功法', true);
+          gf[spec.name] = clonePlain(manualObj);
+        } else {
+          writeBagQty(draft, bagKey, readBagQty(draft, bagKey) + bagQty, readBagDesc(draft, bagKey) || spec.desc);
+        }
+      });
+      if (!res?.ok) return null;
+      return {
+        anchor: res.anchor,
+        rollbackFields: {
+          bagDeltas: !isArtf && !isManual ? { [bagKey]: -bagQty } : {},
+          removedArtifacts: isArtf && !prevArtf ? [spec.name] : [],
+          restoreArtifacts: prevArtf ? { [spec.name]: prevArtf } : {},
+          removedArts: isManual && !prevManual ? [spec.name] : [],
+          restoreArts: prevManual ? { [spec.name]: prevManual } : {},
+        },
+      };
+    };
+
+    const handleVaultBuy = async (shelfId) => {
       if (actionBusy) return;
       actionBusy = true;
       try {
         const st = ensureState();
+        const shelf = Array.isArray(st.vaultShelf) ? [...st.vaultShelf] : [];
+        const idx = shelf.findIndex((item) => item.id === shelfId);
+        if (idx < 0 || shelf[idx].sold) return;
+        const spec = shelf[idx];
         if (Number(st.pawnTickets || 0) < spec.costTickets) {
           bridge.notify('warning', `万界当票不足 ${spec.costTickets}`);
           return;
         }
-        const stat = (typeof bridge.getStatData === 'function' ? bridge.getStatData() : {}) || {};
-        const prevArts = getSectionObj(stat, '器物', false) || {};
-        const isArtf = spec.kind === '器物';
-        const artfObj = isArtf ? buildStructuredArtifact(spec) : null;
-        const prevArtf = isArtf && spec.name in prevArts ? clonePlain(prevArts[spec.name]) : null;
-        const res = await mutateStatCompat(bridge, (draft) => {
-          if (artfObj) {
-            const arts = getSectionObj(draft, '器物', true);
-            arts[spec.name] = clonePlain(artfObj);
-          } else {
-            const key = spec.itemKey || spec.name;
-            writeBagQty(draft, key, readBagQty(draft, key) + (spec.qty || 1), readBagDesc(draft, key) || spec.desc);
-          }
-        });
-        if (!res?.ok) return;
+        const granted = await grantVaultSpecStat(spec);
+        if (!granted) return;
 
+        shelf[idx] = { ...spec, sold: true };
         bridge.setWidgetState((prev) => ({
           ...prev,
           pawnTickets: Math.max(0, Number(prev?.pawnTickets || 0) - spec.costTickets),
+          vaultShelf: shelf,
         }));
-        const key = spec.itemKey || spec.name;
         recordRollback(
           {
             ticketDelta: spec.costTickets,
-            bagDeltas: isArtf ? {} : { [key]: -(spec.qty || 1) },
-            removedArtifacts: isArtf && !prevArtf ? [spec.name] : [],
-            restoreArtifacts: prevArtf ? { [spec.name]: prevArtf } : {},
+            revertVaultIds: [spec.id],
+            ...granted.rollbackFields,
           },
-          `消耗 ${spec.costTickets} 当票兑出暗库藏品「${spec.name}」`,
-          res.anchor
+          `消耗 ${spec.costTickets} 当票兑出死当暗宝「${spec.name}」`,
+          granted.anchor
         );
-        bridge.notify('success', `已从当铺暗库取走「${spec.name}」`);
+        bridge.notify(
+          'success',
+          `已从当铺暗库取走「${spec.name}」${spec.defaultSealed ? '（伪仙器自封态，可找李七夜启封）' : ''}`
+        );
+        refreshViews();
+      } finally {
+        actionBusy = false;
+      }
+    };
+
+    const handleRefreshVault = () => {
+      if (actionBusy) return;
+      const st = ensureState();
+      const stat = (typeof bridge.getStatData === 'function' ? bridge.getStatData() : {}) || {};
+      const dayKey = extractWorldDayKey(stat);
+      const isFree = st.lastFreeVaultDay !== dayKey;
+      const cost = isFree ? 0 : 25;
+      if (!isFree && Number(st.pawnTickets || 0) < cost) {
+        bridge.notify('warning', `今日免费刷新已用，重新搜货需 ${cost} 当票`);
+        return;
+      }
+      const prevShelf = clonePlain(st.vaultShelf || []);
+      const prevFreeDay = String(st.lastFreeVaultDay || '');
+      const excludeNames = prevShelf.map((item) => item.name);
+      const nextShelf = rollVaultShelf(stat, 6, excludeNames);
+
+      bridge.setWidgetState((prev) => ({
+        ...prev,
+        pawnTickets: Math.max(0, Number(prev?.pawnTickets || 0) - cost),
+        vaultShelf: nextShelf,
+        lastFreeVaultDay: isFree ? dayKey : prev?.lastFreeVaultDay || '',
+      }));
+      recordRollback(
+        {
+          ticketDelta: cost,
+          restoreVaultShelf: prevShelf,
+          restoreFreeVaultDay: prevFreeDay,
+        },
+        isFree ? '开启今日免费暗库轮换，陈列 6 件新死当藏品' : `消耗 ${cost} 当票刷新死当暗库货架`
+      );
+      bridge.notify('success', isFree ? '掌柜开启暗库新柜，已换上 6 件死当藏品！' : `消耗 ${cost} 当票刷新了暗库货架！`);
+      refreshViews();
+    };
+
+    const handleVaultBlindBox = async () => {
+      if (actionBusy) return;
+      actionBusy = true;
+      try {
+        const BLIND_COST = 120;
+        const st = ensureState();
+        if (Number(st.pawnTickets || 0) < BLIND_COST) {
+          bridge.notify('warning', `开启死当盲盒需 ${BLIND_COST} 当票`);
+          return;
+        }
+        const stat = (typeof bridge.getStatData === 'function' ? bridge.getStatData() : {}) || {};
+        const { tier } = detectRealmTier(stat);
+        const rareTier = Math.min(4, tier + 1);
+        const hitRare = Math.random() < 0.25;
+        const targetPool = DEAD_PAWN_POOL.filter((p) => Number(p.tier || p.tierNum || 1) === (hitRare ? rareTier : tier));
+        const pool = targetPool.length ? targetPool : DEAD_PAWN_POOL;
+        const rawPick = pool[Math.floor(Math.random() * pool.length)];
+        const spec = normalizeVaultItemFromSpec(rawPick, makeUid('bb'), '死当盲盒');
+
+        const granted = await grantVaultSpecStat(spec);
+        if (!granted) return;
+
+        bridge.setWidgetState((prev) => ({
+          ...prev,
+          pawnTickets: Math.max(0, Number(prev?.pawnTickets || 0) - BLIND_COST),
+        }));
+        recordRollback(
+          {
+            ticketDelta: BLIND_COST,
+            ...granted.rollbackFields,
+          },
+          `开启 120 当票死当盲盒，开出「${spec.name}」（${spec.grade}）`,
+          granted.anchor
+        );
+        await dispatchMarketAction({
+          kind: 'vault-blindbox',
+          reward: spec.name,
+          grade: spec.grade,
+          text: `主角在「万界当铺」暗库花 120 当票拆开尘封死当盲盒，竟然开出了${spec.grade}「${spec.name}」！`,
+        });
+        bridge.notify('success', `盲盒开匣！喜获「${spec.name}」（${spec.grade}）`);
         refreshViews();
       } finally {
         actionBusy = false;
@@ -1208,6 +1457,11 @@ export default {
         }
 
         if (st.activeTab === 'vault') {
+          const tierInfo = detectRealmTier(stat);
+          const dayKey = extractWorldDayKey(stat);
+          const isFreeRefresh = st.lastFreeVaultDay !== dayKey;
+          const shelf = Array.isArray(st.vaultShelf) ? st.vaultShelf : [];
+          const remainCount = shelf.filter((x) => !x.sold).length;
           return `
             <div class="dyw-map-subview">
               <div class="dyw-map-card">
@@ -1220,8 +1474,20 @@ export default {
                   ${Number(st.debtLower || 0) > 0 ? `<button type="button" class="dyw-map-btn is-gold" data-act="repay-debt">💰 偿清全部债务</button>` : ''}
                 </div>
               </div>
+              <div class="dyw-map-card">
+                <div class="dyw-map-card-head">
+                  <span class="dyw-map-card-title">死当暗库货架（${esc(tierInfo.label)}）</span>
+                  <span class="dyw-map-pill is-jade">在架 ${remainCount}/${shelf.length}</span>
+                </div>
+                <div class="dyw-map-muted">每次按主角境界随机陈列 6 件死当藏品（含低阶捡漏与高阶稀珍），每日可免费换一批，亦可拆 120 当票死当盲盒或请掌柜随剧情搜罗孤品。</div>
+                <div class="dyw-map-btn-row">
+                  <button type="button" class="dyw-map-btn is-jade" data-act="refresh-vault" ${!isFreeRefresh && Number(st.pawnTickets || 0) < 25 ? 'disabled' : ''}>${isFreeRefresh ? '🔄 免费换一批（今日免费）' : '🎲 25 当票刷新暗库'}</button>
+                  <button type="button" class="dyw-map-btn is-gold" data-act="vault-blindbox" ${Number(st.pawnTickets || 0) >= 120 ? '' : 'disabled'}>🎁 死当盲盒（120 当票）</button>
+                  <button type="button" class="dyw-map-btn" data-act="req-vault">✨ 搜罗绝当孤品</button>
+                </div>
+              </div>
               <div class="dyw-map-grid">
-                ${VAULT_GOODS.map((v) => `<div class="dyw-map-card"><div class="dyw-map-card-head"><span class="dyw-map-card-title">${esc(v.name)}</span><span class="dyw-map-pill">${v.costTickets} 当票</span></div><div class="dyw-map-muted">${esc(v.kind)}${v.grade ? ` · ${esc(v.grade)}` : ''} · ${esc(v.desc)}</div><div class="dyw-map-btn-row"><button type="button" class="dyw-map-btn is-jade" data-vault-id="${esc(v.id)}" ${Number(st.pawnTickets || 0) >= v.costTickets ? '' : 'disabled'}>当票换取</button></div></div>`).join('')}
+                ${shelf.map((v) => `<div class="dyw-map-card ${v.sold ? 'is-sold' : ''}"><div class="dyw-map-card-head"><span class="dyw-map-card-title">${esc(v.name)}</span><span class="dyw-map-pill">${v.costTickets} 当票</span></div><div class="dyw-map-muted">[${esc(v.sourceTag || '死当')}] ${esc(v.kind)}${v.grade ? ` · ${esc(v.grade)}` : ''} · ${esc(v.desc)}</div><div class="dyw-map-btn-row"><button type="button" class="dyw-map-btn ${v.sold ? '' : 'is-jade'}" data-vault-id="${esc(v.id)}" ${v.sold || Number(st.pawnTickets || 0) < v.costTickets ? 'disabled' : ''}>${v.sold ? '已兑走' : '当票换取'}</button></div></div>`).join('')}
                 ${canCrossRealmPeer() ? `<div class="dyw-map-card"><div class="dyw-map-card-head"><span class="dyw-map-card-title">✧ 诸天跨界灵汇</span><span class="dyw-map-pill">10% 折损</span></div><div class="dyw-map-muted">把多余万界当票跨界兑换为群积分或天幕打赏星辉。</div><div class="dyw-map-btn-row"><button type="button" class="dyw-map-btn is-jade" data-xchg-peer="chat" ${Number(st.pawnTickets || 0) >= 100 ? '' : 'disabled'}>100 当票 → 9 群积分</button><button type="button" class="dyw-map-btn is-jade" data-xchg-peer="live" ${Number(st.pawnTickets || 0) >= 100 ? '' : 'disabled'}>100 当票 → 90 星辉</button></div></div>` : ''}
               </div>
             </div>`;
@@ -1353,9 +1619,18 @@ export default {
       });
       scopeEl.querySelectorAll('[data-vault-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const spec = VAULT_GOODS.find((v) => v.id === btn.getAttribute('data-vault-id'));
-          if (spec) void handleVaultBuy(spec);
+          const vid = btn.getAttribute('data-vault-id');
+          if (vid) void handleVaultBuy(vid);
         });
+      });
+      scopeEl.querySelector('[data-act="refresh-vault"]')?.addEventListener('click', () => handleRefreshVault());
+      scopeEl.querySelector('[data-act="vault-blindbox"]')?.addEventListener('click', () => void handleVaultBlindBox());
+      scopeEl.querySelector('[data-act="req-vault"]')?.addEventListener('click', async () => {
+        await dispatchMarketAction({
+          kind: 'request-vault',
+          text: '主角在「万界当铺」暗库请掌柜搜罗 1~2 件契合当前境界的绝当孤品(newVaultItems)',
+        });
+        bridge.notify('success', '已嘱托当铺掌柜跨界搜罗绝当孤品');
       });
       scopeEl.querySelectorAll('[data-borrow]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1468,13 +1743,14 @@ export default {
     scope: 'both',
     depth: 1,
     schemaHint:
-      '请在 <MysticEyeData> 的 l2Widgets["myriad-auction-pawn"] 返回：{ "bids": [{ "bidder": "势力/人物", "amount": 500, "stone": "下品灵石", "comment": "竞价台词" }], "newLots": [{ "name": "拍品名", "kind": "器物|丹药|功法|符箓", "grade": "品阶", "slot": "main|armor|accessory|trump", "dc_req": 95, "dc_bonus": 3, "priceStone": "上品灵石", "priceQty": 8, "desc": "拍品描述" }], "auctioneerNote": "拍卖师或掌柜评语" }',
+      '请在 <MysticEyeData> 的 l2Widgets["myriad-auction-pawn"] 返回：{ "bids": [{ "bidder": "势力/人物", "amount": 500, "stone": "下品灵石", "comment": "竞价台词" }], "newLots": [{ "name": "拍品名", "kind": "器物|丹药|功法|符箓", "grade": "品阶", "slot": "main|armor|accessory|trump", "dc_req": 95, "dc_bonus": 3, "priceStone": "上品灵石", "priceQty": 8, "desc": "拍品描述" }], "newVaultItems": [{ "name": "暗库绝当品名", "kind": "器物|丹药|功法|符箓|灵药", "grade": "品阶", "slot": "main|armor|accessory|trump", "dc_req": 95, "dc_bonus": 3, "costTickets": 180, "desc": "描述" }], "auctioneerNote": "拍卖师或掌柜评语" }',
     template: [
       '【万界当铺 · 诸天拍卖会交互规则】',
       '当主角激活「万界当铺 / 诸天拍卖会 / 借贷修仙」并产生交易请求时：',
       '1. 若主角寄拍或竞买，生成 2~3 条各方贵宾包厢竞价台词（`bids`）与拍卖师评语（`auctioneerNote`）。',
       '2. 若主角征集拍品，返回 1~3 件契合当前境界的压轴拍品（`newLots`，法宝品阶最高至伪仙器）。',
-      '3. 若主角典当寿元/气运/记忆或借贷灵石，请在主线剧情细腻兑现天平代价或追债风波。',
+      '3. 若主角在暗库请求搜罗绝当孤品，返回 1~2 件死当珍宝（`newVaultItems`，法宝品阶最高至伪仙器）。',
+      '4. 若主角典当寿元/气运/记忆或借贷灵石，请在主线剧情细腻兑现天平代价或追债风波。',
       '',
       '【当前交易行状态】',
       '{{widget_context}}',
@@ -1516,7 +1792,7 @@ export default {
     buildPromptHint(bridge) {
       const pending = bridge.getPendingActions();
       if (!pending.length) return '';
-      return `主角在「万界当铺·诸天拍卖会」触发操作：${pending.slice(-3).map((p) => p.text).join('；')}。请在 l2Widgets["myriad-auction-pawn"] 返回竞价(bids)、新拍品(newLots)或掌柜评语。`;
+      return `主角在「万界当铺·诸天拍卖会」触发操作：${pending.slice(-3).map((p) => p.text).join('；')}。请在 l2Widgets["myriad-auction-pawn"] 返回竞价(bids)、新拍品(newLots)、暗库孤品(newVaultItems)或掌柜评语。`;
     },
     onIngestSidecar(payload, meta, bridge) {
       if (!payload || typeof payload !== 'object') return;
@@ -1551,16 +1827,27 @@ export default {
         });
       });
 
+      const addedVaultIds = [];
+      const newVaultItems = [];
+      (Array.isArray(payload.newVaultItems) ? payload.newVaultItems.slice(0, 2) : []).forEach((v, idx) => {
+        if (!v?.name) return;
+        const id = `sc_vault_${anchor.floorNum}_${idx}_${Date.now().toString(36)}`;
+        addedVaultIds.push(id);
+        newVaultItems.push(normalizeVaultItemFromSpec(v, id, 'AI剧情绝当'));
+      });
+
       bridge.setWidgetState((prev) => {
         const nextSnaps = { ...(prev?.floorSnapshots || {}) };
         nextSnaps[anchor.scopedKey] = [
           ...(Array.isArray(nextSnaps[anchor.scopedKey]) ? nextSnaps[anchor.scopedKey] : []),
-          { removeLotIds: addedLotIds, removeBidCount: addedBids.length },
+          { removeLotIds: addedLotIds, removeVaultIds: addedVaultIds, removeBidCount: addedBids.length },
         ];
+        const curShelf = Array.isArray(prev?.vaultShelf) ? prev.vaultShelf : [];
         return {
           ...prev,
           bidLogs: [...(prev?.bidLogs || []), ...addedBids].slice(-12),
           lots: [...newLots, ...(prev?.lots || [])].slice(0, 12),
+          vaultShelf: newVaultItems.length > 0 ? [...newVaultItems, ...curShelf].slice(0, 8) : curShelf,
           floorSnapshots: nextSnaps,
           lastKnownChatId: anchor.chatId,
           lastKnownFloor: anchor.floorNum,
@@ -1586,14 +1873,19 @@ export default {
       const bagDeltas = {};
       const restoreArtifacts = {};
       const removeArtifacts = new Set();
+      const restoreArts = {};
       const removeArts = new Set();
       const revertLotIds = new Set();
       const removeLotIds = new Set();
+      const revertVaultIds = new Set();
+      const removeVaultIds = new Set();
       const removePawnIds = new Set();
       const restorePawns = [];
       const removeIntIds = new Set();
       const restoreInt = [];
       const peerDeltas = [];
+      let restoreVaultShelf = null;
+      let restoreFreeVaultDay = null;
       let ticketDelta = 0;
       let debtDelta = 0;
       let removeBidCount = 0;
@@ -1602,15 +1894,24 @@ export default {
         for (const [k, d] of Object.entries(rec.bagDeltas || {})) bagDeltas[k] = (bagDeltas[k] || 0) + Number(d || 0);
         Object.assign(restoreArtifacts, rec.restoreArtifacts || {});
         for (const a of rec.removedArtifacts || []) removeArtifacts.add(a);
+        Object.assign(restoreArts, rec.restoreArts || {});
         for (const g of rec.removedArts || []) removeArts.add(g);
         for (const id of rec.revertLotIds || []) revertLotIds.add(id);
         for (const id of rec.removeLotIds || []) removeLotIds.add(id);
+        for (const id of rec.revertVaultIds || []) revertVaultIds.add(id);
+        for (const id of rec.removeVaultIds || []) removeVaultIds.add(id);
         for (const id of rec.removePawnIds || []) removePawnIds.add(id);
         for (const p of rec.restorePawns || []) restorePawns.push(p);
         for (const id of rec.removeIntIds || []) removeIntIds.add(id);
         for (const c of rec.restoreIntContracts || []) restoreInt.push(c);
         for (const pd of Array.isArray(rec.peerDeltas) ? rec.peerDeltas : []) {
           if (pd?.widgetId && pd?.field) peerDeltas.push(pd);
+        }
+        if (Array.isArray(rec.restoreVaultShelf) && restoreVaultShelf === null) {
+          restoreVaultShelf = clonePlain(rec.restoreVaultShelf);
+        }
+        if (typeof rec.restoreFreeVaultDay === 'string' && restoreFreeVaultDay === null) {
+          restoreFreeVaultDay = rec.restoreFreeVaultDay;
         }
         ticketDelta += Number(rec.ticketDelta || 0);
         debtDelta += Number(rec.debtDelta || 0);
@@ -1623,6 +1924,10 @@ export default {
         const nextLots = (prev?.lots || [])
           .filter((l) => !removeLotIds.has(l.id))
           .map((l) => (revertLotIds.has(l.id) ? { ...l, sold: false, currentBidder: '玄天拍卖阁·起拍' } : l));
+        const baseShelf = restoreVaultShelf !== null ? restoreVaultShelf : (Array.isArray(prev?.vaultShelf) ? prev.vaultShelf : []);
+        const nextVaultShelf = baseShelf
+          .filter((v) => !removeVaultIds.has(v.id))
+          .map((v) => (revertVaultIds.has(v.id) ? { ...v, sold: false } : v));
         const nextPawns = [...(prev?.activePawns || []).filter((p) => !removePawnIds.has(p.id)), ...restorePawns];
         const nextInt = [...(prev?.intangibleContracts || []).filter((c) => !removeIntIds.has(c.id)), ...restoreInt];
         const prevBids = Array.isArray(prev?.bidLogs) ? prev.bidLogs : [];
@@ -1632,6 +1937,8 @@ export default {
           pawnTickets: Math.max(0, Number(prev?.pawnTickets || 0) + ticketDelta),
           debtLower: Math.max(0, Number(prev?.debtLower || 0) + debtDelta),
           lots: nextLots,
+          vaultShelf: nextVaultShelf,
+          lastFreeVaultDay: restoreFreeVaultDay !== null ? restoreFreeVaultDay : prev?.lastFreeVaultDay || '',
           bidLogs: nextBids,
           activePawns: nextPawns,
           intangibleContracts: nextInt,
@@ -1651,7 +1958,13 @@ export default {
         );
       }
 
-      if (Object.keys(bagDeltas).length > 0 || Object.keys(restoreArtifacts).length > 0 || removeArtifacts.size > 0 || removeArts.size > 0) {
+      if (
+        Object.keys(bagDeltas).length > 0 ||
+        Object.keys(restoreArtifacts).length > 0 ||
+        removeArtifacts.size > 0 ||
+        Object.keys(restoreArts).length > 0 ||
+        removeArts.size > 0
+      ) {
         void mutateStatCompat(bridge, (draft) => {
           for (const [k, d] of Object.entries(bagDeltas)) {
             writeBagQty(draft, k, readBagQty(draft, k) + d, readBagDesc(draft, k) || `${k}（当铺拍卖回滚退还）`);
@@ -1661,9 +1974,10 @@ export default {
             for (const a of removeArtifacts) delete arts[a];
             for (const [name, obj] of Object.entries(restoreArtifacts)) arts[name] = clonePlain(obj);
           }
-          const gf = getSectionObj(draft, '功法', false);
+          const gf = getSectionObj(draft, '功法', Object.keys(restoreArts).length > 0);
           if (gf) {
             for (const g of removeArts) delete gf[g];
+            for (const [name, obj] of Object.entries(restoreArts)) gf[name] = clonePlain(obj);
           }
         });
       }
