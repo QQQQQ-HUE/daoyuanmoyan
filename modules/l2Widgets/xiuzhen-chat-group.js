@@ -772,7 +772,7 @@ const resolveGroupSealText = (stat) => {
 
 export default {
   id: 'xiuzhen-chat-group',
-  version: '1.2.2',
+  version: '1.3.0',
   title: '诸天聊天群',
   icon: '💬',
   side: 'user',
@@ -2391,14 +2391,20 @@ export default {
         desc: '罕见的先天本源灵药，服食炼化可迅速滋补亏损的精血本源与肉身生机，化解重创暗疾。',
       },
 
-      // —— 法宝器物（对齐《道渊 v5.7》法器/法宝/古宝/百艺器具体系，写入 主角.器物） ——
+      // —— 法宝器物（对齐《道渊 v5.7》法器/法宝/古宝/通天灵宝/先天灵宝/伪仙器体系，完整写入 主角.器物 四区结构） ——
       {
         id: 'pts_artf_robe',
         name: '避尘青云法衣',
         category: '器物',
         kind: '器物',
         costPoints: 45,
+        slot: 'armor',
         grade: '上品法器',
+        dc_req: 14,
+        dc_bonus: 3,
+        categories: ['防御', '辅助'],
+        visible_aura: '青光内敛',
+        quirk: '自带避尘恒温阵纹，低阶攻伐近身自散',
         artifactType: '防御法衣',
         desc: '以冰蚕灵丝织就并刻有避尘、恒温与微型护体阵纹的玄门法衣，灵力微动即可凝出青色灵罩，弹开低阶攻伐。',
       },
@@ -2408,7 +2414,13 @@ export default {
         category: '器物',
         kind: '器物',
         costPoints: 85,
+        slot: 'accessory',
         grade: '中品法宝',
+        dc_req: 50,
+        dc_bonus: 2,
+        categories: ['储物', '敛息'],
+        visible_aura: '温润无华',
+        quirk: '内辟百丈分区空间且防神识窥探储物',
         artifactType: '储物器具',
         desc: '融入虚空石与空间阵法炼制的温润玉戒，内辟百丈分区储物空间且可打入神识烙印认主，隐蔽防盗且灵药保鲜。',
       },
@@ -2418,7 +2430,13 @@ export default {
         category: '器物',
         kind: '器物',
         costPoints: 110,
+        slot: 'accessory',
         grade: '上品法宝',
+        dc_req: 55,
+        dc_bonus: 3,
+        categories: ['遁行', '防御'],
+        visible_aura: '流风轻盈',
+        quirk: '穿云破雾日行万里，遇敌可瞬间化虹遁走',
         artifactType: '遁行代步',
         desc: '刻有聚灵、破风与御空护罩三重阵法的精致飞舟法宝，可随心意变大变小收入纳戒，载人穿云破雾日行万里。',
       },
@@ -2428,7 +2446,13 @@ export default {
         category: '器物',
         kind: '器物',
         costPoints: 95,
-        grade: '三阶阵盘',
+        slot: 'accessory',
+        grade: '中品法宝',
+        dc_req: 50,
+        dc_bonus: 2,
+        categories: ['聚灵', '辅助'],
+        visible_aura: '内敛清宁',
+        quirk: '展开可隔绝神识窥探并加速吐纳灵气',
         artifactType: '便携阵法',
         desc: '刻满聚灵与隐匿隔音双阵的玉盘配六面阵旗，抛出嵌入灵石即可展开光幕，野外闭关可隔绝神识探查并提速吐纳。',
       },
@@ -2438,7 +2462,13 @@ export default {
         category: '器物',
         kind: '器物',
         costPoints: 160,
-        grade: '四阶器鼎',
+        slot: 'accessory',
+        grade: '极品法宝',
+        dc_req: 60,
+        dc_bonus: 5,
+        categories: ['炼宝', '聚灵'],
+        visible_aura: '星辉微烁',
+        quirk: '大幅提升丹药成丹率与灵丹品相，防炸炉反噬',
         artifactType: '百艺炼制',
         desc: '以星辰砂与紫金精铁铸就的高阶丹炉，通体铭刻聚火、控温、凝香与锁灵阵法，引地火炼丹可大幅提升成丹率防炸炉。',
       },
@@ -2448,9 +2478,177 @@ export default {
         category: '器物',
         kind: '器物',
         costPoints: 220,
+        slot: 'main',
         grade: '中品古宝',
+        dc_req: 90,
+        dc_bonus: 2,
+        categories: ['攻伐', '镇邪'],
+        visible_aura: '古意沉凝',
+        quirk: '金丹期催动即引古雷破甲，克制邪祟护体灵光',
         artifactType: '攻伐古宝',
         desc: '上古遗迹流传的镇魔仿古真品，器身古阵完整、威压沉重，金丹境催动可施展古雷破甲神通，轻易崩碎同阶护体灵光。',
+      },
+      {
+        id: 'pts_artf_xuanming_armor',
+        name: '玄冥鎏金战甲',
+        category: '器物',
+        kind: '器物',
+        costPoints: 320,
+        slot: 'armor',
+        grade: '上品古宝',
+        dc_req: 95,
+        dc_bonus: 3,
+        categories: ['防御', '增幅'],
+        visible_aura: '古朴厚重',
+        quirk: '引雷入甲可稳固灵光，硬抗元婴后期全力一击不碎',
+        artifactType: '护体古宝',
+        desc: '以深海玄冥铁融合鎏金秘纹铸成的上古战甲，穿戴周身如山岳镇海，可大幅抵御雷法轰击与物理重创。',
+      },
+      {
+        id: 'pts_artf_niying_jade',
+        name: '匿影太虚玉佩',
+        category: '器物',
+        kind: '器物',
+        costPoints: 380,
+        slot: 'accessory',
+        grade: '极品古宝',
+        dc_req: 100,
+        dc_bonus: 5,
+        categories: ['辅助', '探察'],
+        visible_aura: '凡俗无华',
+        quirk: '常驻掩盖自身真实境界两阶，防元婴大能神识扫视',
+        artifactType: '敛息古宝',
+        desc: '以太虚古玉雕琢的隐匿奇珍，佩戴后可自如收敛真元与气血波动，令同阶乃至高一阶修士误判深浅。',
+      },
+      {
+        id: 'pts_artf_zixiao_sword',
+        name: '紫霄斩龙剑',
+        category: '器物',
+        kind: '器物',
+        costPoints: 560,
+        slot: 'main',
+        grade: '中品通天灵宝',
+        dc_req: 140,
+        dc_bonus: 2,
+        categories: ['攻伐', '镇邪'],
+        visible_aura: '紫电内敛',
+        quirk: '斩妖破魔自带天雷灼魂，饮雷后剑威微涨',
+        artifactType: '攻伐灵宝',
+        desc: '聚九霄神雷紫金锻造的通天灵宝飞剑，剑鸣如龙吟九天，斩邪破阵威力暴烈，化神真君催动可一剑分江断岳。',
+      },
+      {
+        id: 'pts_artf_qinglian_robe',
+        name: '青莲护世宝衣',
+        category: '器物',
+        kind: '器物',
+        costPoints: 680,
+        slot: 'armor',
+        grade: '上品通天灵宝',
+        dc_req: 165,
+        dc_bonus: 3,
+        categories: ['防御', '疗伤'],
+        visible_aura: '清气氤氲',
+        quirk: '自动凝出三寸青莲罡罩，万毒不侵、免疫化神神魂威压',
+        artifactType: '护体灵宝',
+        desc: '织入造化青莲丝的上品通天法衣，灵光自成护世青莲，遇袭不需主动分神即可化解大部分剧毒与神识冲击。',
+      },
+      {
+        id: 'pts_artf_xingdou_array',
+        name: '周天星斗阵盘',
+        category: '器物',
+        kind: '器物',
+        costPoints: 780,
+        slot: 'accessory',
+        grade: '极品通天灵宝',
+        dc_req: 180,
+        dc_bonus: 5,
+        categories: ['禁锢', '遁行', '辅助'],
+        visible_aura: '星辉暗涌',
+        quirk: '瞬发微型星斗困阵，可困杀强敌或撕裂虚空远遁',
+        artifactType: '阵道灵宝',
+        desc: '仿效太古周天星辰轨迹炼制的极品通天阵盘，内嵌三百六十五道星枢符纹，攻防困遁一体。',
+      },
+      {
+        id: 'pts_artf_hunyuan_gourd',
+        name: '混元紫金葫芦',
+        category: '器物',
+        kind: '器物',
+        costPoints: 1150,
+        slot: 'main',
+        grade: '上品先天灵宝',
+        dc_req: 245,
+        dc_bonus: 3,
+        categories: ['攻伐', '禁锢', '储物'],
+        visible_aura: '混沌晦暗',
+        quirk: '呼名摄宝、镇压合体修士法宝灵性并吞炼敌手',
+        artifactType: '镇压先天灵宝',
+        desc: '孕育于先天混沌灵根之上的无上紫金葫芦，腹内自成小天地，催动先天禁制可收摄天地万物与仇敌重宝。',
+      },
+      {
+        id: 'pts_artf_xuanhuang_tower',
+        name: '太初玄黄玲珑塔',
+        category: '器物',
+        kind: '器物',
+        costPoints: 1350,
+        slot: 'armor',
+        grade: '极品先天灵宝',
+        dc_req: 260,
+        dc_bonus: 5,
+        categories: ['防御', '镇邪'],
+        visible_aura: '玄黄垂落',
+        quirk: '垂落玄黄母气护体，先天立于不败之地挡跨阶杀劫',
+        artifactType: '至防先天灵宝',
+        desc: '蕴含一丝开天玄黄母气的极品防御先天灵宝，悬于顶门可垂落万重玄黄光幕，合体大能亦难轻易破防。',
+      },
+      {
+        id: 'pts_artf_jiuming_lamp',
+        name: '九命替劫青灯',
+        category: '器物',
+        kind: '器物',
+        costPoints: 980,
+        slot: 'trump',
+        grade: '上品先天灵宝',
+        dc_req: 245,
+        dc_bonus: 3,
+        categories: ['辅助', '疗伤'],
+        visible_aura: '青焰微摇',
+        quirk: '濒死自动点燃灯芯代承致命杀劫，用完灯灭',
+        artifactType: '战略底牌',
+        desc: '以先天魂焰铸就的保命战略奇宝，专占「战略/底牌」位，危机濒死时燃灯替劫重塑生机，护主脱出死地。',
+      },
+      {
+        id: 'pts_artf_huanggu_embryo',
+        name: '荒古帝剑残胚',
+        category: '器物',
+        kind: '器物',
+        costPoints: 1850,
+        slot: 'main',
+        grade: '上品伪仙器',
+        dc_req: 295,
+        dc_bonus: 3,
+        categories: ['攻伐', '增幅'],
+        visible_aura: '剑意蛰伏',
+        quirk: '沾染仙道残韵可斩因果法则，初得器灵自封（需李七夜启封），低阶强催反噬极重',
+        defaultSealed: true,
+        artifactType: '攻伐伪仙器',
+        desc: '疑似大帝兵碎片重铸而成的上品伪仙器胚胎，锋芒足以割裂大乘因果法则；初得时器灵自我封印避祸，需请群内李七夜鉴宝启封。',
+      },
+      {
+        id: 'pts_artf_zhimeng_gown',
+        name: '九天织梦仙裳',
+        category: '器物',
+        kind: '器物',
+        costPoints: 2100,
+        slot: 'armor',
+        grade: '极品伪仙器',
+        dc_req: 300,
+        dc_bonus: 5,
+        categories: ['防御', '辅助'],
+        visible_aura: '仙雾朦胧',
+        quirk: '自带法则级护体与迷障，初得器灵自封（需李七夜启封），启封后大乘之下难窥真容',
+        defaultSealed: true,
+        artifactType: '护体伪仙器',
+        desc: '以九天仙蚕道丝织就的极品伪仙器宝裳，蕴含准仙级护体与幻梦迷障；初得时器灵自我封印，需请李七夜鉴宝启封后方可穿戴。',
       },
 
       // —— 符箓杂物（对齐《道渊 v5.7》斗法符箓/保命/御兽器具，写入 主角.储物袋） ——
@@ -2630,6 +2828,127 @@ export default {
         costPoints: 250,
         helpPrompt: '主角消耗重金群积分触发「跨界大佬·降临虚影威慑」，请荒天帝、叶天帝、狠人大帝或无始大帝中一位在群内霸气接单，并于主线剧情中投射一道跨界法相虚影降临震慑宵小、强行逼退敌手或护持主角安然脱险（遵循世界底层法则，不无脑越界篡改生死）',
         desc: '消耗重金积分请群内大帝级大佬投射一道跨界法相虚影限时降临主界，震慑强敌、逼退围杀或护持主角安然脱险。',
+      },
+      {
+        id: 'pts_help_fangyuan_plot',
+        name: '方源·蛊道布局·借刀移祸',
+        category: '帮助',
+        kind: '帮助',
+        helper: '方源',
+        costPoints: 110,
+        grantItem: '伪装换面蛊',
+        grantQty: 1,
+        grantDesc: '方源隔空赐下的奇门蛊虫，可彻底易容换面、伪装周身气机与因果气息，借机嫁祸强敌或金蝉脱壳。',
+        helpPrompt: '主角消耗积分请方源出谋「蛊道布局·借刀移祸」，请方源以极度理智利己的大爱仙尊视角剖析当前困局，设计借刀杀人/嫁祸围敌并吞并战利品的毒辣方案，同时隔空赐下一只「伪装换面蛊」入袋',
+        desc: '请方源以极度理智视角拆解当前危局，筹谋借刀移祸、渔翁得利之策，并隔空赐下「伪装换面蛊」×1 用于易容掩息。',
+      },
+      {
+        id: 'pts_help_xiaoyan_refine',
+        name: '炎帝萧炎·异火提纯',
+        category: '帮助',
+        kind: '帮助',
+        helper: '炎帝萧炎',
+        costPoints: 130,
+        interactivePanel: 'pill-refine',
+        desc: '请炎帝萧炎隔空借来一缕帝炎替你提纯储物袋丹药/灵材，去除丹毒、大幅拔高丹效品相；无目标时可凝一枚「迷你佛怒火莲」作越阶底牌！',
+      },
+      {
+        id: 'pts_help_wanglin_intent',
+        name: '王林·古神杀意·因果锁定',
+        category: '帮助',
+        kind: '帮助',
+        helper: '王林',
+        costPoints: 145,
+        grantItem: '踏天杀意玉简',
+        grantQty: 1,
+        grantDesc: '封存王林一缕踏天古神杀意的玉简，战时捏碎可震碎同阶幻阵、锁死仇敌神魂因果线并震慑心魔。',
+        helpPrompt: '主角消耗积分请王林隔空出手「古神杀意·因果锁定」，请王林在群内冷冽留下一句顺逆之道并投射一缕古神杀意，帮助主角震破幻阵压制、锁定遁逃仇敌因果，同时赐下「踏天杀意玉简」×1',
+        desc: '借王林一缕踏天古神杀意震碎幻阵与神魂领域，或锁死仇敌逃遁因果线；附赠可入战略底牌槽的「踏天杀意玉简」×1。',
+      },
+      {
+        id: 'pts_help_mengqi_insight',
+        name: '孟奇·彼岸拆台·功法合参',
+        category: '帮助',
+        kind: '帮助',
+        helper: '孟奇',
+        costPoints: 95,
+        grantItem: '阿难刀意残印',
+        grantQty: 1,
+        grantDesc: '孟奇随手凝出的阿难破戒刀意残印，催动可斩断敌方招式破绽与外魔防线（战略底牌，用完即消）。',
+        helpPrompt: '主角消耗积分请孟奇发动「彼岸拆台·功法合参」，请孟奇以穿越者+彼岸前辈视角精准吐槽拆解附近秘境套路与敌手功法破绽，同时指点主角功法融合并赐下「阿难刀意残印」×1',
+        desc: '请孟奇精准拆解敌手功法破绽与秘境套路，顺便指点主角功法合参突破瓶颈，附赠「阿难刀意残印」×1。',
+      },
+      {
+        id: 'pts_help_baixiaochun_box',
+        name: '白小纯·奇葩秘丹盲盒',
+        category: '帮助',
+        kind: '帮助',
+        helper: '白小纯',
+        costPoints: 55,
+        randomGrantPool: [
+          {
+            itemKey: '致幻草木丹',
+            qty: 1,
+            desc: '白小纯秘制奇葩灵丹，散发浓郁灵草芳香，对敌投掷或混入饮水可令同阶修士当场沉溺幻境、灵力紊乱（偶有自己闻多也晕的风险）。',
+            note: '闻着怪香的，专坑对面灵力走岔',
+          },
+          {
+            itemKey: '极速遁地丹',
+            qty: 1,
+            desc: '白小纯跑路保命奇丹，服下瞬间土行遁速暴涨三倍，代价是半个时辰内头发会暂时变成土黄色。',
+            note: '跑路真快，就是发型有点发土',
+          },
+          {
+            itemKey: '不死皮护体丹',
+            qty: 1,
+            desc: '白小纯按不死卷理念炼制的怪丹，服后体表短时间坚韧如老树古皮、硬扛刀剑劈砍，就是行动显得略微僵硬。',
+            note: '皮糙肉厚死不掉，活命最重要',
+          },
+          {
+            itemKey: '社死引雷丹',
+            qty: 1,
+            desc: '白小纯炼炸边角料搓出的奇门轰雷丹，砸向敌阵可召来一片尴尬又狂暴的紫雷乌云劈头盖脸乱砸一通（顺带附带巨响社死音效）。',
+            note: '炸出去又响又劈人，连老祖都懵',
+          },
+        ],
+        helpPrompt: '主角消耗积分抽了白小纯一发「奇葩秘丹盲盒」，请白小纯在群内大喊长生口号并吹嘘这枚丹药的绝妙用处（和离谱副作用），主线剧情中务必切实兑现该丹药奇效',
+        desc: '低价趣味盲盒！请白小纯开炉随机送出「致幻草木丹 / 极速遁地丹 / 不死皮护体丹 / 社死引雷丹」之一，效果离谱但往往奇效保命！',
+      },
+      {
+        id: 'pts_help_liqiye_unseal',
+        name: '李七夜·万古鉴宝启封',
+        category: '帮助',
+        kind: '帮助',
+        helper: '李七夜',
+        costPoints: 120,
+        interactivePanel: 'artifact-unseal',
+        desc: '请横推十三洲的阴鸦老怪隔空鉴宝，揭露古物来历暗秘，并亲自唤醒沉睡器灵、解除伪仙器等高阶重宝的封印态！',
+      },
+      {
+        id: 'pts_help_songshuhang_lecture',
+        name: '宋书航·玄圣讲法·避雷指点',
+        category: '帮助',
+        kind: '帮助',
+        helper: '宋书航',
+        costPoints: 65,
+        grantItem: '玄圣听道玉符',
+        grantQty: 1,
+        grantDesc: '记录霸宋玄圣讲法余韵的随身玉符，危急或悟道时催动可宁心定神、避开一次修炼走火或低级陷阱。',
+        helpPrompt: '主角消耗积分请宋书航开展「玄圣讲法·避雷指点」，请霸宋以现代修真水群热心前辈口吻在群内发“前辈/道友莫慌”，点出近期避坑要点并赐下「玄圣听道玉符」×1 稳固主角修为与道心',
+        desc: '高性价比日常福利！请霸宋隔空开一场玄圣避雷讲法，稳固修为境界与道心防走火，附赠「玄圣听道玉符」×1。',
+      },
+      {
+        id: 'pts_help_luofeng_shield',
+        name: '罗峰·星空念力·识海防火墙',
+        category: '帮助',
+        kind: '帮助',
+        helper: '罗峰',
+        costPoints: 135,
+        grantItem: '星空念力护魂晶',
+        grantQty: 1,
+        grantDesc: '封存宇宙级精神念力秘纹的晶石，可隔绝一次夺舍、搜魂与高阶神识强袭（战略底牌，激发后晶石碎裂）。',
+        helpPrompt: '主角消耗积分请罗峰构筑「星空念力·识海防火墙」，请浑源领主罗峰以宇宙精神念师法则视角点评局势，替主角识海铺开稳固防护并隔空送达「星空念力护魂晶」×1',
+        desc: '请罗峰以宇宙精神念师秘法隔空加固主角识海，免疫一次搜魂夺舍与神魂重击，附赠可入战略底牌槽的「星空念力护魂晶」×1。',
       },
     ];
 
@@ -2892,6 +3211,7 @@ export default {
     let bigScreenEscHandler = null;
     let draftInputValue = '';
     let isDispatchingImmediate = false;
+    let shopActionBusy = false;
     let awaitingReplyTimer = null;
     let localMvuUpdateLock = false;
     let mvuLockSafetyTimer = null;
@@ -3829,6 +4149,23 @@ export default {
       }
     };
 
+    const resolveArtifactGradeLabel = (info) =>
+      String(
+        unwrapVal(info?.tier) ?? unwrapVal(info?.品阶) ?? unwrapVal(info?.等级) ?? '器物'
+      ).trim() || '器物';
+
+    const resolveArtifactWear = (info) => {
+      const rawWear = unwrapVal(info?.损耗度);
+      if (rawWear !== undefined && rawWear !== null && rawWear !== '' && Number.isFinite(Number(rawWear))) {
+        return Math.max(0, Math.min(100, Math.round(Number(rawWear))));
+      }
+      const rawDura = unwrapVal(info?.durability ?? info?.耐久度);
+      if (rawDura !== undefined && rawDura !== null && rawDura !== '' && Number.isFinite(Number(rawDura))) {
+        return Math.max(0, Math.min(100, 100 - Math.round(Number(rawDura))));
+      }
+      return 0;
+    };
+
     const estimatePawnValuation = (category, name, info, qty = 1) => {
       const cleanQty = Math.max(1, Math.floor(Number(qty || 1)));
       const nm = String(name || '').trim();
@@ -3841,7 +4178,7 @@ export default {
         return Math.floor(cleanQty / 10);
       }
       if (category === '器物') {
-        const gradeText = `${String(unwrapVal(info?.等级) || '')} ${String(unwrapVal(info?.类型) || '')} ${nm}`;
+        const gradeText = `${resolveArtifactGradeLabel(info)} ${String(unwrapVal(info?.类型) || '')} ${nm}`;
         let base = 24;
         if (/仙器/.test(gradeText) && !/伪仙器|胚子/.test(gradeText)) base = 680;
         else if (/伪仙器|仙器胚子/.test(gradeText)) base = 480;
@@ -3851,17 +4188,17 @@ export default {
         else if (/四阶|五阶/.test(gradeText)) base = 90;
         else if (/法宝|三阶/.test(gradeText)) base = 50;
         else if (/法器|一阶|二阶/.test(gradeText)) base = 22;
-        const wear = Math.max(0, Math.min(100, Number(unwrapVal(info?.损耗度) || 0)));
+        const wear = resolveArtifactWear(info);
         const wearFactor = wear >= 100 ? 0.25 : Math.max(0.35, 1 - wear * 0.005);
         return Math.max(5, Math.round(base * wearFactor));
       }
       const descText = `${nm} ${String(unwrapVal(info?.描述) || '')}`;
       let unitPts = 5;
-      if (/玄黄|超脱|帝流浆|混沌道果|渡劫仙丹|蕴仙|化界|玄道|不死花/.test(descText)) unitPts = 160;
-      else if (/虚灵丹|天罡合体|虚合破元|十万年|九转还魂|三元归一|空灵晶|化婴丹|替死/.test(descText)) unitPts = 90;
-      else if (/万年|悟道古茶|血玉参|相生神游|凝金丹|龙血|绿液|御兽袋|遁逃/.test(descText)) unitPts = 45;
+      if (/玄黄|超脱|帝流浆|混沌道果|渡劫仙丹|蕴仙|化界|玄道|不死花|九纹仙韵/.test(descText)) unitPts = 160;
+      else if (/虚灵丹|天罡合体|虚合破元|十万年|百万年|九转还魂|三元归一|空灵晶|化婴丹|替死|无瑕极品/.test(descText)) unitPts = 90;
+      else if (/万年|悟道古茶|血玉参|相生神游|凝金丹|龙血|绿液|御兽袋|遁逃|佛怒火莲/.test(descText)) unitPts = 45;
       else if (/千年|筑基丹|妖丹|内丹|剑气符|护道|掩体/.test(descText)) unitPts = 18;
-      else if (/百年|护心符|灵药|灵草|精血|材料|符/.test(descText)) unitPts = 10;
+      else if (/百年|护心符|灵药|灵草|精血|材料|符|奇葩/.test(descText)) unitPts = 10;
       return unitPts * cleanQty;
     };
 
@@ -3881,17 +4218,47 @@ export default {
     const buildRipenedHerbResult = (sourceName, sourceDesc) => {
       const clean = String(sourceName || '').trim();
       let nextName = '';
-      if (/百年/.test(clean)) nextName = clean.replace(/百年/g, '千年');
+      if (/十万年/.test(clean)) nextName = clean.replace(/十万年/g, '百万年');
+      else if (/百万年/.test(clean)) nextName = clean.startsWith('仙品·') ? clean : `仙品·${clean}`;
+      else if (/百年/.test(clean)) nextName = clean.replace(/百年/g, '千年');
       else if (/千年/.test(clean)) nextName = clean.replace(/千年/g, '万年');
       else if (/万年/.test(clean)) nextName = clean.replace(/万年/g, '十万年');
       else nextName = `千年·${clean}`;
       const baseDesc = String(sourceDesc || clean).trim();
-      const nextDesc = `${baseDesc}（经韩天尊掌天小绿瓶灵液隔空催熟，药龄暴涨、药性醇厚精纯，可充作高阶炼丹或破境丹药主药）`;
+      const nextDesc = baseDesc.includes('掌天小绿瓶灵液隔空催熟')
+        ? baseDesc
+        : `${baseDesc}（经韩天尊掌天小绿瓶灵液隔空催熟，药龄暴涨、药性醇厚精纯，可充作高阶炼丹或破境丹药主药）`;
       return { nextName, nextDesc };
     };
 
-    // Action: Redeem Points Shop Item (supports 功法 / 灵石 / 丹药 / 器物 / 符箓 / 大佬帮助)
+    const buildRefinedPillResult = (sourceName, sourceDesc) => {
+      const clean = String(sourceName || '').trim();
+      let nextName = '';
+      if (/残次|下品|次品|粗制/.test(clean)) {
+        nextName = clean.replace(/残次|下品|次品|粗制/g, '无瑕极品');
+      } else if (/中品|上品|普通/.test(clean)) {
+        nextName = clean.replace(/中品|上品|普通/g, '无瑕极品');
+      } else if (/极品/.test(clean)) {
+        nextName = clean.replace(/极品/g, '九纹仙韵');
+      } else if (/无瑕|九纹/.test(clean)) {
+        nextName = clean.startsWith('九纹仙韵·') ? clean : `九纹仙韵·${clean.replace(/^无瑕极品·/, '')}`;
+      } else {
+        nextName = `无瑕极品·${clean}`;
+      }
+      const baseDesc = String(sourceDesc || clean).trim();
+      const nextDesc = baseDesc.includes('炎帝萧炎隔空帝炎淬炼提纯')
+        ? baseDesc
+        : `${baseDesc}（经炎帝萧炎隔空帝炎淬炼提纯，杂质与丹毒彻底焚净，药效倍增、温润易化）`;
+      return { nextName, nextDesc };
+    };
+
+    // Action: Redeem Points Shop Item (supports 功法 / 灵石 / 丹药 / 器物 / 符箓 / 大佬帮助 + 随机盲盒 + 伪仙器方案B自封)
     const handleRedeemPoints = async (itemSpec) => {
+      if (shopActionBusy) {
+        bridge.notify('info', '正在结算上一笔兑换，请稍候...');
+        return;
+      }
+      shopActionBusy = true;
       try {
         if (isMvuExtraAnalysisRunning(localMvuUpdateLock)) {
           bridge.notify('warning', 'MVU 正在进行变量解析，请待解析完成后再操作');
@@ -3908,14 +4275,17 @@ export default {
         }
         const stat = readLiveStatDataCompat(bridge);
         const heroName = String(unwrapVal(stat?.主角?.姓名) || '我');
-        const worldTime = String(unwrapVal(stat?.世界?.当前时间) || '方才');
-        const shortTime = worldTime.split('·').pop()?.trim() || '方才';
 
         const isHelp = itemSpec.kind === '帮助';
         if (isHelp && resolveEffectiveImmediate(st) && isWaitingImmediateReply()) {
           bridge.notify('info', '诸天群友正在神念传音，请稍候...');
           return;
         }
+
+        const rolledPoolItem =
+          Array.isArray(itemSpec.randomGrantPool) && itemSpec.randomGrantPool.length > 0
+            ? itemSpec.randomGrantPool[Math.floor(Math.random() * itemSpec.randomGrantPool.length)]
+            : null;
 
         const redeemedArtObj =
           itemSpec.kind === '功法'
@@ -3926,22 +4296,46 @@ export default {
                 描述: itemSpec.desc,
               }
             : null;
+
+        const isDefaultSealed = Boolean(itemSpec.defaultSealed);
         const redeemedArtifactObj =
           itemSpec.kind === '器物'
             ? {
+                id: String(itemSpec.id || `art_${itemSpec.name}`),
+                name: itemSpec.name,
+                tier: String(itemSpec.grade || '上品法器'),
+                品阶: String(itemSpec.grade || '上品法器'),
                 等级: String(itemSpec.grade || '上品法器'),
                 类型: String(itemSpec.artifactType || '群易灵宝'),
+                slot: String(itemSpec.slot || 'main'),
+                dc_req: Number.isFinite(Number(itemSpec.dc_req)) ? Number(itemSpec.dc_req) : 0,
+                dc_bonus: Number.isFinite(Number(itemSpec.dc_bonus)) ? Number(itemSpec.dc_bonus) : 1,
+                categories: Array.isArray(itemSpec.categories) ? [...itemSpec.categories] : ['攻伐'],
+                state: isDefaultSealed ? 'sealed' : 'normal',
+                状态: isDefaultSealed ? '封印' : '完好',
+                owner_brand: isDefaultSealed ? '器灵自封' : '已炼化',
+                durability: 100,
                 损耗度: 0,
-                状态: '完好',
+                visible_aura: String(itemSpec.visible_aura || '灵光内蕴'),
+                quirk: String(itemSpec.quirk || ''),
                 描述: itemSpec.desc,
               }
             : null;
 
-        const bagOrStoneKey = isHelp
-          ? String(itemSpec.grantItem || '').trim()
-          : String(itemSpec.stoneKey || itemSpec.itemKey || itemSpec.name).trim();
-        const addQty = Math.max(1, Math.floor(Number(isHelp ? itemSpec.grantQty || 1 : itemSpec.qty || 1)));
-        const bagOrStoneDesc = isHelp ? String(itemSpec.grantDesc || itemSpec.desc || '') : String(itemSpec.desc || '');
+        const bagOrStoneKey = rolledPoolItem
+          ? String(rolledPoolItem.itemKey || '').trim()
+          : isHelp
+            ? String(itemSpec.grantItem || '').trim()
+            : String(itemSpec.stoneKey || itemSpec.itemKey || itemSpec.name).trim();
+        const addQty = Math.max(
+          1,
+          Math.floor(Number(rolledPoolItem ? rolledPoolItem.qty || 1 : isHelp ? itemSpec.grantQty || 1 : itemSpec.qty || 1))
+        );
+        const bagOrStoneDesc = rolledPoolItem
+          ? String(rolledPoolItem.desc || itemSpec.desc || '')
+          : isHelp
+            ? String(itemSpec.grantDesc || itemSpec.desc || '')
+            : String(itemSpec.desc || '');
         const needsStatMutation = Boolean(redeemedArtObj || redeemedArtifactObj || bagOrStoneKey);
 
         let mutateRes = null;
@@ -3973,7 +4367,7 @@ export default {
           appendMessage({
             id: helpMsgId,
             type: 'system',
-            text: `✦ ${heroName}消耗 ${itemSpec.costPoints} 群积分发起跨界求援：【${itemSpec.name}】${bagOrStoneKey ? `（已随阵赐下「${bagOrStoneKey}」×${addQty}）` : ''}，静候${itemSpec.helper || '诸天大佬'}显圣回应！`,
+            text: `✦ ${heroName}消耗 ${itemSpec.costPoints} 群积分发起跨界求援：【${itemSpec.name}】${bagOrStoneKey ? `（已随阵赐下「${bagOrStoneKey}」×${addQty}${rolledPoolItem?.note ? ` · ${rolledPoolItem.note}` : ''}）` : ''}，静候${itemSpec.helper || '诸天大佬'}显圣回应！`,
           });
         }
 
@@ -3992,7 +4386,7 @@ export default {
             messageIdsAdded: addedMsgIds,
             pointsDelta: itemSpec.costPoints,
           },
-          `消耗 ${itemSpec.costPoints} 群积分兑换${isHelp ? '跨界帮助' : ''}「${itemSpec.name}」`,
+          `消耗 ${itemSpec.costPoints} 群积分兑换${isHelp ? '跨界帮助' : ''}「${itemSpec.name}」${rolledPoolItem ? `（开出「${bagOrStoneKey}」）` : ''}`,
           anchor
         );
 
@@ -4008,20 +4402,23 @@ export default {
         }
 
         if (isHelp) {
+          const rolledSummary = rolledPoolItem ? `，手气抽中了「${bagOrStoneKey}」×${addQty}` : '';
           await dispatchAction({
             kind: 'redeem-help',
             helper: itemSpec.helper || '诸天大佬',
             serviceName: itemSpec.name,
             costPoints: itemSpec.costPoints,
             grantItem: bagOrStoneKey || '',
-            text: `${heroName}在诸天聊天群积分阁消耗 ${itemSpec.costPoints} 积分兑换「${itemSpec.name}」：${itemSpec.helpPrompt || itemSpec.desc}`,
+            text: `${heroName}在诸天聊天群积分阁消耗 ${itemSpec.costPoints} 积分兑换「${itemSpec.name}」${rolledSummary}：${itemSpec.helpPrompt || itemSpec.desc}`,
           });
           const willImmediate = resolveEffectiveImmediate(ensureState());
           bridge.notify(
             'success',
-            willImmediate
-              ? `已兑换「${itemSpec.name}」，${itemSpec.helper || '诸天大佬'}正在隔空回应！`
-              : `已兑换「${itemSpec.name}」${bagOrStoneKey ? `（获「${bagOrStoneKey}」）` : ''}，大佬支援已记入下轮剧情结算`
+            rolledPoolItem
+              ? `开出奇丹「${bagOrStoneKey}」×${addQty}！${willImmediate ? '白小纯正在群里嘚瑟回应' : '已入储物袋'}`
+              : willImmediate
+                ? `已兑换「${itemSpec.name}」，${itemSpec.helper || '诸天大佬'}正在隔空回应！`
+                : `已兑换「${itemSpec.name}」${bagOrStoneKey ? `（获「${bagOrStoneKey}」）` : ''}，大佬支援已记入下轮剧情结算`
           );
         } else {
           const targetLabel = redeemedArtObj
@@ -4031,16 +4428,24 @@ export default {
               : itemSpec.kind === '灵石' && hasDedicatedStoneWallet(stat)
                 ? '主角灵石袋'
                 : '主角储物袋';
-          bridge.notify('success', `已兑换「${itemSpec.name}」并同步至${targetLabel}`);
+          const sealedHint = isDefaultSealed ? '（初得为器灵自封态，请前往「李七夜·万古鉴宝启封」解封后穿戴）' : '';
+          bridge.notify('success', `已兑换「${itemSpec.name}」并同步至${targetLabel}${sealedHint}`);
         }
         refreshAllViews();
       } catch (err) {
         bridge.notify('error', `积分兑换失败：${err?.message || '未知异常'}`);
+      } finally {
+        shopActionBusy = false;
       }
     };
 
     // Action: Pawn surplus stones, bag items, or artifacts for group points
     const handlePawnAsset = async ({ category, name, qty }) => {
+      if (shopActionBusy) {
+        bridge.notify('info', '正在处理上一笔操作，请稍候...');
+        return false;
+      }
+      shopActionBusy = true;
       try {
         if (isMvuExtraAnalysisRunning(localMvuUpdateLock)) {
           bridge.notify('warning', 'MVU 正在进行变量解析，请待解析完成后再操作');
@@ -4136,11 +4541,18 @@ export default {
       } catch (err) {
         bridge.notify('error', `典当换分失败：${err?.message || '未知异常'}`);
         return false;
+      } finally {
+        shopActionBusy = false;
       }
     };
 
     // Action: Han Tianzun Little Green Bottle Herb Ripening
     const handleHerbRipen = async ({ itemSpec, sourceItem }) => {
+      if (shopActionBusy) {
+        bridge.notify('info', '正在处理上一笔操作，请稍候...');
+        return false;
+      }
+      shopActionBusy = true;
       try {
         if (isMvuExtraAnalysisRunning(localMvuUpdateLock)) {
           bridge.notify('warning', 'MVU 正在进行变量解析，请待解析完成后再操作');
@@ -4236,11 +4648,126 @@ export default {
       } catch (err) {
         bridge.notify('error', `灵药催熟失败：${err?.message || '未知异常'}`);
         return false;
+      } finally {
+        shopActionBusy = false;
       }
     };
 
-    // Action: Cross-realm Artifact Imprint Cleansing & Wear Repair
+    // Action: Emperor Yan (Xiao Yan) Heavenly Flame Pill/Material Refining
+    const handlePillRefine = async ({ itemSpec, sourceItem }) => {
+      if (shopActionBusy) {
+        bridge.notify('info', '正在处理上一笔操作，请稍候...');
+        return false;
+      }
+      shopActionBusy = true;
+      try {
+        if (isMvuExtraAnalysisRunning(localMvuUpdateLock)) {
+          bridge.notify('warning', 'MVU 正在进行变量解析，请待解析完成后再操作');
+          return false;
+        }
+        const st = ensureState();
+        if (Number(st.points || 0) < itemSpec.costPoints) {
+          bridge.notify('warning', `群积分不足 ${itemSpec.costPoints}`);
+          return false;
+        }
+        if (resolveEffectiveImmediate(st) && isWaitingImmediateReply()) {
+          bridge.notify('info', '诸天群友正在神念传音，请稍候...');
+          return false;
+        }
+        const stat = readLiveStatDataCompat(bridge);
+        const heroName = String(unwrapVal(stat?.主角?.姓名) || '我');
+        const hasSource = Boolean(sourceItem && sourceItem !== '__FIRE_LOTUS__');
+        if (hasSource && getBagQty(stat, sourceItem) < 1) {
+          bridge.notify('warning', `储物袋中「${sourceItem}」不足 1`);
+          return false;
+        }
+
+        const sourceDesc = hasSource ? readBagItemDesc(stat, sourceItem) : '';
+        const refined = hasSource
+          ? buildRefinedPillResult(sourceItem, sourceDesc)
+          : {
+              nextName: '迷你佛怒火莲',
+              nextDesc:
+                '炎帝萧炎融合多种异火凝成的封印火莲底牌（战略/底牌槽），战时抛出引爆可越阶重创强敌（一次性，用完即消）。',
+            };
+
+        const mutateRes = await mutateStatDataCompat(bridge, (draft) => {
+          if (hasSource) {
+            const curSrc = readBagItemQty(draft, sourceItem);
+            writeBagItemQty(draft, sourceItem, curSrc - 1, readBagItemDesc(draft, sourceItem));
+          }
+          const curDst = readBagItemQty(draft, refined.nextName);
+          writeBagItemQty(
+            draft,
+            refined.nextName,
+            curDst + 1,
+            readBagItemDesc(draft, refined.nextName) || refined.nextDesc
+          );
+        });
+        if (!mutateRes?.ok) return false;
+
+        const msgId = `refine_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const summaryTxt = hasSource
+          ? `以帝炎将「${sourceItem}」提纯淬炼为「${refined.nextName}」`
+          : `凝出一枚「${refined.nextName}」入袋作战略底牌`;
+        appendMessage({
+          id: msgId,
+          type: 'system',
+          text: `🔥 ${heroName}消耗 ${itemSpec.costPoints} 群积分请炎帝萧炎借来帝炎，${summaryTxt}！`,
+        });
+
+        bridge.setWidgetState((prev) => ({
+          ...prev,
+          points: Math.max(0, Number(prev?.points || 0) - itemSpec.costPoints),
+        }));
+
+        const bagDeltas = { [refined.nextName]: -1 };
+        const netBagDeltas = { [refined.nextName]: 1 };
+        if (hasSource) {
+          bagDeltas[sourceItem] = (bagDeltas[sourceItem] || 0) + 1;
+          netBagDeltas[sourceItem] = (netBagDeltas[sourceItem] || 0) - 1;
+        }
+        recordPendingRefund(
+          {
+            bagDeltas,
+            messageIdsAdded: [msgId],
+            pointsDelta: itemSpec.costPoints,
+          },
+          `消耗 ${itemSpec.costPoints} 群积分请炎帝异火提纯：${summaryTxt}`,
+          mutateRes.anchor
+        );
+        recordFloorLedger({
+          anchor: mutateRes.anchor,
+          baseStatBefore: mutateRes.baseStatBefore,
+          afterStat: mutateRes.statData,
+          netBagDeltas,
+        });
+
+        await dispatchAction({
+          kind: 'redeem-help',
+          helper: '炎帝萧炎',
+          serviceName: itemSpec.name,
+          costPoints: itemSpec.costPoints,
+          text: `${heroName}在诸天聊天群消耗 ${itemSpec.costPoints} 积分触发「炎帝萧炎·异火提纯」${summaryTxt}，请萧炎豪气回应并指点药力/火候运用`,
+        });
+        bridge.notify('success', `异火提纯完成！已获得「${refined.nextName}」`);
+        refreshAllViews();
+        return true;
+      } catch (err) {
+        bridge.notify('error', `异火提纯失败：${err?.message || '未知异常'}`);
+        return false;
+      } finally {
+        shopActionBusy = false;
+      }
+    };
+
+    // Action: Cross-realm Artifact Imprint Cleansing & Wear Repair (preserves Scheme B sealed state!)
     const handleArtifactRepair = async ({ itemSpec, targetArtifact }) => {
+      if (shopActionBusy) {
+        bridge.notify('info', '正在处理上一笔操作，请稍候...');
+        return false;
+      }
+      shopActionBusy = true;
       try {
         if (isMvuExtraAnalysisRunning(localMvuUpdateLock)) {
           bridge.notify('warning', 'MVU 正在进行变量解析，请待解析完成后再操作');
@@ -4267,9 +4794,14 @@ export default {
 
         let beforeObj = null;
         let repairedObj = null;
+        let wasSealed = false;
         if (hasTarget) {
           beforeObj = clonePlainData(artifacts[targetArtifact]);
           const base = unwrapVal(beforeObj) || {};
+          const rawState = String(unwrapVal(base.state) || unwrapVal(base.状态) || '').trim().toLowerCase();
+          wasSealed = rawState === 'sealed' || /sealed|封印/.test(rawState);
+          const rawBrand = String(unwrapVal(base.owner_brand) ?? unwrapVal(base.原主烙印) ?? '').trim();
+          const nextBrand = wasSealed && (!rawBrand || rawBrand === '器灵自封') ? '器灵自封' : '已炼化';
           const rawDesc = String(unwrapVal(base.描述) || `${targetArtifact}。`);
           const cleansedDesc = rawDesc.includes('抹除原主神识烙印')
             ? rawDesc
@@ -4277,19 +4809,19 @@ export default {
           repairedObj = {
             ...clonePlainData(base),
             损耗度: 0,
-            状态: '完好',
+            状态: wasSealed ? '封印' : '完好',
             描述: cleansedDesc,
             ...('durability' in base ? { durability: 100 } : {}),
-            ...('state' in base ? { state: 'normal' } : {}),
-            ...('owner_brand' in base ? { owner_brand: '已炼化' } : {}),
-            ...('原主烙印' in base ? { 原主烙印: '已炼化' } : {}),
+            ...('state' in base ? { state: wasSealed ? 'sealed' : 'normal' } : {}),
+            ...('owner_brand' in base ? { owner_brand: nextBrand } : {}),
+            ...('原主烙印' in base ? { 原主烙印: nextBrand } : {}),
           };
         }
 
         const mutateRes = await mutateStatDataCompat(bridge, (draft) => {
           if (hasTarget && repairedObj) {
             const artsObj = getStatSectionObject(draft, '器物', true);
-            artsObj[targetArtifact] = clonePlainData(repairedObj);
+            setMvuPreservingTuple(artsObj, targetArtifact, clonePlainData(repairedObj));
           } else {
             const cur = readBagItemQty(draft, '洗印修复玉符');
             writeBagItemQty(
@@ -4305,7 +4837,7 @@ export default {
 
         const msgId = `repair_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         const summaryTxt = hasTarget
-          ? `抹除「${targetArtifact}」原主神识烙印并将损耗度清零`
+          ? `抹除「${targetArtifact}」原主神识烙印并将损耗度清零${wasSealed ? '（保留原有器灵封印态）' : ''}`
           : '隔空赐下一枚「洗印修复玉符」入袋备用';
         appendMessage({
           id: msgId,
@@ -4349,6 +4881,141 @@ export default {
       } catch (err) {
         bridge.notify('error', `洗印修复失败：${err?.message || '未知异常'}`);
         return false;
+      } finally {
+        shopActionBusy = false;
+      }
+    };
+
+    // Action: Li Qiye Ancient Appraisal & Unsealing (解封伪仙器/高阶重宝 + 鉴宝)
+    const handleArtifactUnseal = async ({ itemSpec, targetArtifact }) => {
+      if (shopActionBusy) {
+        bridge.notify('info', '正在处理上一笔操作，请稍候...');
+        return false;
+      }
+      shopActionBusy = true;
+      try {
+        if (isMvuExtraAnalysisRunning(localMvuUpdateLock)) {
+          bridge.notify('warning', 'MVU 正在进行变量解析，请待解析完成后再操作');
+          return false;
+        }
+        const st = ensureState();
+        if (Number(st.points || 0) < itemSpec.costPoints) {
+          bridge.notify('warning', `群积分不足 ${itemSpec.costPoints}`);
+          return false;
+        }
+        if (resolveEffectiveImmediate(st) && isWaitingImmediateReply()) {
+          bridge.notify('info', '诸天群友正在神念传音，请稍候...');
+          return false;
+        }
+        const stat = readLiveStatDataCompat(bridge);
+        const heroName = String(unwrapVal(stat?.主角?.姓名) || '我');
+        const artifacts = getStatSectionObject(stat, '器物', false) || {};
+        const hasTarget = Boolean(targetArtifact && targetArtifact !== '__APPRAISAL_TOKEN__');
+
+        if (hasTarget && !(targetArtifact in artifacts)) {
+          bridge.notify('warning', `器物栏中未找到「${targetArtifact}」`);
+          return false;
+        }
+
+        let beforeObj = null;
+        let updatedObj = null;
+        let wasSealed = false;
+        if (hasTarget) {
+          beforeObj = clonePlainData(artifacts[targetArtifact]);
+          const base = unwrapVal(beforeObj) || {};
+          const rawState = String(unwrapVal(base.state) || unwrapVal(base.状态) || '').trim().toLowerCase();
+          wasSealed = rawState === 'sealed' || /sealed|封印|死寂/.test(rawState);
+          const rawBrand = String(unwrapVal(base.owner_brand) ?? unwrapVal(base.原主烙印) ?? '').trim();
+          const hasEnemyBrand =
+            rawState === 'soul_branded' || /原主烙印|烙印未除|未抹除|残魂/.test(`${rawState} ${rawBrand}`);
+          const nextBrand = hasEnemyBrand ? rawBrand : '已炼化';
+          const rawDesc = String(unwrapVal(base.描述) || `${targetArtifact}。`);
+          const tagNote = wasSealed ? '已由李七夜指点秘法解封器灵' : '已由李七夜万古鉴宝点破根脚';
+          const nextDesc = rawDesc.includes(tagNote) ? rawDesc : `${rawDesc}（${tagNote}）`;
+          updatedObj = {
+            ...clonePlainData(base),
+            状态: hasEnemyBrand ? '原主烙印' : '完好',
+            描述: nextDesc,
+            ...('state' in base || wasSealed ? { state: hasEnemyBrand ? 'soul_branded' : 'normal' } : {}),
+            ...('owner_brand' in base || wasSealed ? { owner_brand: nextBrand } : {}),
+            ...('原主烙印' in base ? { 原主烙印: nextBrand } : {}),
+          };
+        }
+
+        const mutateRes = await mutateStatDataCompat(bridge, (draft) => {
+          if (hasTarget && updatedObj) {
+            const artsObj = getStatSectionObject(draft, '器物', true);
+            setMvuPreservingTuple(artsObj, targetArtifact, clonePlainData(updatedObj));
+          } else {
+            const cur = readBagItemQty(draft, '阴鸦鉴宝诀印');
+            writeBagItemQty(
+              draft,
+              '阴鸦鉴宝诀印',
+              cur + 1,
+              readBagItemDesc(draft, '阴鸦鉴宝诀印') ||
+                '李七夜随手留下的一道鉴宝真诀印记，可辨识上古遗物来历与暗藏秘藏禁制。'
+            );
+          }
+        });
+        if (!mutateRes?.ok) return false;
+
+        const msgId = `unseal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const summaryTxt = hasTarget
+          ? wasSealed
+            ? `唤醒「${targetArtifact}」沉睡器灵并彻底解除封印`
+            : `对「${targetArtifact}」进行万古鉴宝并点破其核心潜能`
+          : '隔空赐下一枚「阴鸦鉴宝诀印」入袋备用';
+        appendMessage({
+          id: msgId,
+          type: 'system',
+          text: `🗝 ${heroName}消耗 ${itemSpec.costPoints} 群积分请李七夜出手，${summaryTxt}！`,
+        });
+
+        bridge.setWidgetState((prev) => ({
+          ...prev,
+          points: Math.max(0, Number(prev?.points || 0) - itemSpec.costPoints),
+        }));
+
+        recordPendingRefund(
+          {
+            bagDeltas: hasTarget ? {} : { 阴鸦鉴宝诀印: -1 },
+            restoreArtifacts: hasTarget && beforeObj ? { [targetArtifact]: beforeObj } : {},
+            messageIdsAdded: [msgId],
+            pointsDelta: itemSpec.costPoints,
+          },
+          `消耗 ${itemSpec.costPoints} 群积分请李七夜鉴宝启封：${summaryTxt}`,
+          mutateRes.anchor
+        );
+        recordFloorLedger({
+          anchor: mutateRes.anchor,
+          baseStatBefore: mutateRes.baseStatBefore,
+          afterStat: mutateRes.statData,
+          netBagDeltas: hasTarget ? {} : { 阴鸦鉴宝诀印: 1 },
+          updatedArtifacts: hasTarget && updatedObj ? { [targetArtifact]: updatedObj } : {},
+        });
+
+        await dispatchAction({
+          kind: 'redeem-help',
+          helper: '李七夜',
+          serviceName: itemSpec.name,
+          costPoints: itemSpec.costPoints,
+          text: `${heroName}在诸天聊天群消耗 ${itemSpec.costPoints} 积分触发「李七夜·万古鉴宝启封」${summaryTxt}，请阴鸦老怪以讲古口吻点破该宝或当前局势玄机`,
+        });
+        bridge.notify(
+          'success',
+          hasTarget
+            ? wasSealed
+              ? `「${targetArtifact}」已启封完好，可在随身装备栏中直接穿戴！`
+              : `已完成「${targetArtifact}」万古鉴宝！`
+            : '已获得「阴鸦鉴宝诀印」×1'
+        );
+        refreshAllViews();
+        return true;
+      } catch (err) {
+        bridge.notify('error', `鉴宝启封失败：${err?.message || '未知异常'}`);
+        return false;
+      } finally {
+        shopActionBusy = false;
       }
     };
 
@@ -4656,7 +5323,7 @@ export default {
                     ? pawnChoices
                         .map(
                           (c, idx) =>
-                            `<option value="${idx}">[${esc(c.category)}] ${esc(c.name)}（持有 ${c.owned}${c.category === '器物' ? ` · ${esc(String(unwrapVal(c.info?.等级) || '器物'))}` : ''}）</option>`
+                            `<option value="${idx}">[${esc(c.category)}] ${esc(c.name)}（持有 ${c.owned}${c.category === '器物' ? ` · ${esc(resolveArtifactGradeLabel(c.info))}` : ''}）</option>`
                         )
                         .join('')
                     : '<option value="-1">当前无可典当的灵石、灵物或器物</option>'
@@ -4783,6 +5450,53 @@ export default {
         return;
       }
 
+      if (panelSpec.kind === 'pill-refine') {
+        const itemSpec = POINTS_SHOP.find((x) => x.id === panelSpec.data?.itemSpecId) || POINTS_SHOP.find((x) => x.id === 'pts_help_xiaoyan_refine');
+        const pillCandidates = Object.keys(bag)
+          .filter((k) => !k.startsWith('$') && !isStoneAssetKey(k) && getBagQty(stat, k) > 0)
+          .sort((a, b) => {
+            const isPillA = /丹|药|散|膏|液|丸|草|果|参|芝|莲|花|露|髓|灵材/.test(a) ? 0 : 1;
+            const isPillB = /丹|药|散|膏|液|丸|草|果|参|芝|莲|花|露|髓|灵材/.test(b) ? 0 : 1;
+            return isPillA - isPillB;
+          });
+
+        containerEl.innerHTML = `
+          <div class="dyw-xzcg-modal">
+            <div class="dyw-xzcg-card">
+              <div class="dyw-xzcg-card-head">
+                <span class="dyw-xzcg-card-title">炎帝萧炎·异火提纯</span>
+                <span class="dyw-xzcg-points-tag">消耗 ${itemSpec.costPoints} 积分</span>
+              </div>
+              <div class="dyw-xzcg-muted">借帝炎灼净储物袋丹药/灵材中的丹毒与杂质，大幅提升成色药效；也可直接求取一枚「迷你佛怒火莲」作越阶战略底牌！</div>
+            </div>
+            <div class="dyw-xzcg-field">
+              <span class="dyw-xzcg-label">选择要异火提纯的丹药 / 灵材</span>
+              <select class="dyw-xzcg-select" data-f="pill">
+                ${pillCandidates
+                  .map((k) => {
+                    const preview = buildRefinedPillResult(k, readBagItemDesc(stat, k));
+                    return `<option value="${esc(k)}">${esc(k)}（持有 ${getBagQty(stat, k)}） → ${esc(preview.nextName)}</option>`;
+                  })
+                  .join('')}
+                <option value="__FIRE_LOTUS__">暂不提纯丹药 · 隔空凝一枚「迷你佛怒火莲」入战略底牌</option>
+              </select>
+            </div>
+            <div class="dyw-xzcg-btn-row">
+              <button type="button" class="dyw-xzcg-btn is-gold" data-submit="1">扣除 ${itemSpec.costPoints} 积分异火提纯</button>
+              <button type="button" class="dyw-xzcg-btn" data-cancel="1">返回</button>
+            </div>
+          </div>
+        `;
+        isolateFormControls(containerEl);
+        containerEl.querySelector('[data-cancel="1"]')?.addEventListener('click', () => onDone());
+        containerEl.querySelector('[data-submit="1"]')?.addEventListener('click', async () => {
+          const sourceItem = containerEl.querySelector('[data-f="pill"]')?.value || '__FIRE_LOTUS__';
+          const ok = await handlePillRefine({ itemSpec, sourceItem });
+          if (ok) onDone();
+        });
+        return;
+      }
+
       if (panelSpec.kind === 'artifact-repair') {
         const itemSpec = POINTS_SHOP.find((x) => x.id === panelSpec.data?.itemSpecId) || POINTS_SHOP.find((x) => x.id === 'pts_help_wash_repair');
         const artifactNames = Object.keys(artifacts).filter((k) => !k.startsWith('$'));
@@ -4794,7 +5508,7 @@ export default {
                 <span class="dyw-xzcg-card-title">跨界器尊·洗印修复</span>
                 <span class="dyw-xzcg-points-tag">消耗 ${itemSpec.costPoints} 积分</span>
               </div>
-              <div class="dyw-xzcg-muted">抹除战利品法宝上的原主神识烙印，并将器物损耗度清零、状态恢复「完好」。</div>
+              <div class="dyw-xzcg-muted">抹除战利品法宝上的原主神识烙印，并将器物损耗度清零、恢复完好（不破坏器灵自封保护）。</div>
             </div>
             <div class="dyw-xzcg-field">
               <span class="dyw-xzcg-label">选择要洗印修复的器物</span>
@@ -4802,9 +5516,9 @@ export default {
                 ${artifactNames
                   .map((k) => {
                     const obj = unwrapVal(artifacts[k]) || {};
-                    const wear = Number(unwrapVal(obj.损耗度) || 0);
-                    const stateTxt = String(unwrapVal(obj.状态) || '完好');
-                    const gradeTxt = String(unwrapVal(obj.等级) || '器物');
+                    const wear = resolveArtifactWear(obj);
+                    const stateTxt = String(unwrapVal(obj.状态) || unwrapVal(obj.state) || '完好');
+                    const gradeTxt = resolveArtifactGradeLabel(obj);
                     return `<option value="${esc(k)}">${esc(k)}（${esc(gradeTxt)} · 损耗${wear} · ${esc(stateTxt)}）</option>`;
                   })
                   .join('')}
@@ -4822,6 +5536,58 @@ export default {
         containerEl.querySelector('[data-submit="1"]')?.addEventListener('click', async () => {
           const targetArtifact = containerEl.querySelector('[data-f="artifact"]')?.value || '__REPAIR_TOKEN__';
           const ok = await handleArtifactRepair({ itemSpec, targetArtifact });
+          if (ok) onDone();
+        });
+        return;
+      }
+
+      if (panelSpec.kind === 'artifact-unseal') {
+        const itemSpec = POINTS_SHOP.find((x) => x.id === panelSpec.data?.itemSpecId) || POINTS_SHOP.find((x) => x.id === 'pts_help_liqiye_unseal');
+        const artifactNames = Object.keys(artifacts)
+          .filter((k) => !k.startsWith('$'))
+          .sort((a, b) => {
+            const objA = unwrapVal(artifacts[a]) || {};
+            const objB = unwrapVal(artifacts[b]) || {};
+            const sA = /sealed|封印|死寂/i.test(`${unwrapVal(objA.state) || ''} ${unwrapVal(objA.状态) || ''}`) ? 0 : 1;
+            const sB = /sealed|封印|死寂/i.test(`${unwrapVal(objB.state) || ''} ${unwrapVal(objB.状态) || ''}`) ? 0 : 1;
+            return sA - sB;
+          });
+
+        containerEl.innerHTML = `
+          <div class="dyw-xzcg-modal">
+            <div class="dyw-xzcg-card">
+              <div class="dyw-xzcg-card-head">
+                <span class="dyw-xzcg-card-title">李七夜·万古鉴宝启封</span>
+                <span class="dyw-xzcg-points-tag">消耗 ${itemSpec.costPoints} 积分</span>
+              </div>
+              <div class="dyw-xzcg-muted">请阴鸦老怪隔空点化沉睡器灵、解除伪仙器等高阶重宝封印态，或对来历不明器物进行万古鉴宝。</div>
+            </div>
+            <div class="dyw-xzcg-field">
+              <span class="dyw-xzcg-label">选择要启封或鉴宝的器物</span>
+              <select class="dyw-xzcg-select" data-f="artifact">
+                ${artifactNames
+                  .map((k) => {
+                    const obj = unwrapVal(artifacts[k]) || {};
+                    const stateTxt = String(unwrapVal(obj.状态) || unwrapVal(obj.state) || '完好');
+                    const isSealedItem = /sealed|封印|死寂/i.test(`${unwrapVal(obj.state) || ''} ${stateTxt}`);
+                    const gradeTxt = resolveArtifactGradeLabel(obj);
+                    return `<option value="${esc(k)}">${isSealedItem ? '[待启封] ' : ''}${esc(k)}（${esc(gradeTxt)} · ${esc(stateTxt)}）</option>`;
+                  })
+                  .join('')}
+                <option value="__APPRAISAL_TOKEN__">暂不选器物 · 换取「阴鸦鉴宝诀印」×1 备用</option>
+              </select>
+            </div>
+            <div class="dyw-xzcg-btn-row">
+              <button type="button" class="dyw-xzcg-btn is-gold" data-submit="1">扣除 ${itemSpec.costPoints} 积分鉴宝启封</button>
+              <button type="button" class="dyw-xzcg-btn" data-cancel="1">返回</button>
+            </div>
+          </div>
+        `;
+        isolateFormControls(containerEl);
+        containerEl.querySelector('[data-cancel="1"]')?.addEventListener('click', () => onDone());
+        containerEl.querySelector('[data-submit="1"]')?.addEventListener('click', async () => {
+          const targetArtifact = containerEl.querySelector('[data-f="artifact"]')?.value || '__APPRAISAL_TOKEN__';
+          const ok = await handleArtifactUnseal({ itemSpec, targetArtifact });
           if (ok) onDone();
         });
       }
@@ -4844,7 +5610,9 @@ export default {
         'member-card': '群友道号名片',
         'pawn-item': '群内典当 · 以物换分',
         'herb-ripen': '韩天尊 · 小绿瓶催熟',
+        'pill-refine': '炎帝萧炎 · 异火提纯',
         'artifact-repair': '跨界器尊 · 洗印修复',
+        'artifact-unseal': '李七夜 · 万古鉴宝启封',
       };
       bridge.openSubModal({
         title: titles[kind] || '诸天聊天群详情',
@@ -4995,7 +5763,7 @@ export default {
                   </div>
                   <div class="dyw-xzcg-card-head">
                     <span class="dyw-xzcg-kind-badge ${isHelp ? 'is-help' : ''}">${esc(p.category || p.kind)}${p.grade ? ` · ${esc(p.grade)}` : p.artType ? ` · ${esc(p.artType.split('-')[0])}` : p.helper ? ` · ${esc(p.helper)}` : ''}</span>
-                    ${alreadyOwned ? `<span class="dyw-xzcg-kind-badge is-owned">${p.kind === '功法' ? '已习得' : '已持有'}</span>` : ''}
+                    ${alreadyOwned ? `<span class="dyw-xzcg-kind-badge is-owned">${p.kind === '功法' ? '已习得' : '已持有'}</span>` : p.defaultSealed ? `<span class="dyw-xzcg-kind-badge is-help">初得自封</span>` : ''}
                   </div>
                   <div class="dyw-xzcg-muted">${esc(p.desc)}</div>
                   <div class="dyw-xzcg-btn-row">
@@ -6191,7 +6959,7 @@ export default {
       '   - 罗峰（领主·吞噬星空）：出身科技与武道并存的星空宇宙，沉稳重义，习惯用宇宙法则与精神念师视角点评修仙功法，偶会晒出星空重宝。',
       '2. 红包、晒宝与跨界悬赏规则：群友兴起时可回发 `incomingPacket`（支持 `下品灵石/中品灵石/上品灵石/极品灵石/仙灵石` 及 `bonusItem/bonusQty`，可含《道渊 v5.7》破境丹药如筑基丹/凝金丹/化婴丹/相生神游丹/虚合破元丹/天罡合体丹/虚灵丹/渡劫仙丹等）、`incomingTreasure`（法器/法宝/古宝/通天灵宝/功法/丹药）或响应悬赏征集返回 `newBounties`（1~3条）。',
       '3. 积分阁「大佬帮助」与「群内典当」响应铁律：',
-      '   - 若本轮主角动作包含兑换「韩天尊·小绿瓶催熟」「跨界器尊·洗印修复」「渡劫/心魔护道阵」「狠人大帝·一念掩体」「荒天帝·一缕剑意护身」「叶天帝·隔空传道」「无始大帝·天机遮掩」「九天玄女·瑶池疗伤甘露」「天机情报」或「大帝虚影威慑」，对应大佬务必在群内亲自霸气/风趣回应，并在主线剧情中切实兑现支援效果（同时严守《道渊 v5.7》天道境界法则）。',
+      '   - 若本轮主角动作包含兑换「韩天尊·小绿瓶催熟」「跨界器尊·洗印修复」「渡劫/心魔护道阵」「狠人大帝·一念掩体」「荒天帝·一缕剑意护身」「叶天帝·隔空传道」「无始大帝·天机遮掩」「九天玄女·瑶池疗伤甘露」「方源·蛊道布局·借刀移祸」「炎帝萧炎·异火提纯」「王林·古神杀意·因果锁定」「孟奇·彼岸拆台·功法合参」「白小纯·奇葩秘丹盲盒」「李七夜·万古鉴宝启封」「宋书航·玄圣讲法·避雷指点」「罗峰·星空念力·识海防火墙」「天机情报」或「大帝虚影威慑」，对应大佬务必在群内亲自霸气/风趣回应，并在主线剧情中切实兑现支援效果（同时严守《道渊 v5.7》天道境界法则）。',
       '   - 若本轮主角在群内「典当换分」（`pawn-item`），韩天尊或相关大佬务必借机压价砍价、嫌弃品相或调侃打趣一番。',
       '',
       '【当前群聊上下文】',

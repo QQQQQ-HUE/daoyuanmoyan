@@ -617,7 +617,7 @@ export function renderUserEquipmentCabin(heavenlyDao, openState = true, esc = es
                 const btnHtml = item.isBroken
                   ? `<button type="button" class="nyp-equip-toggle-btn is-disabled" disabled>已损毁</button>`
                   : item.isSealed
-                    ? `<button type="button" class="nyp-equip-toggle-btn is-disabled" disabled>已封印</button>`
+                    ? `<button type="button" class="nyp-equip-toggle-btn is-disabled" disabled title="器灵自封，请前往诸天聊天群「李七夜·万古鉴宝启封」解除封印">已封印</button>`
                     : item.isSoulBranded
                       ? `<button type="button" class="nyp-equip-toggle-btn is-disabled" data-equip-toggle="${esc(item.name)}" data-equip-slot="${esc(item.slot)}" data-equip-next="equip" title="带原主烙印，点击查看提示">需洗印</button>`
                       : item.source === 'bag'

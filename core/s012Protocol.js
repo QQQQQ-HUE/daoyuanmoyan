@@ -644,7 +644,7 @@ export const EQUIPMENT_SLOT_CONFIG = {
 };
 
 const TRUMP_BAG_ITEM_RE =
-  /替死|草人|保命|玉符|剑意|护道阵印|掩体道印|遁逃符|剑气符|爆裂符|护心符|雷珠|木偶/;
+  /替死|草人|保命|玉符|剑意|护道阵印|掩体道印|遁逃符|剑气符|爆裂符|护心符|雷珠|木偶|火莲|杀意玉简|刀意残印|护魂晶|替劫青灯|听道玉符/;
 
 const FUNCTION_CATEGORY_RULES = [
   { tag: '攻伐', re: /攻伐|飞剑|剑|刀|枪|戟|鞭|弓|箭|印|锤|斧|铃|幡|雷|火|杀/ },
@@ -669,7 +669,7 @@ export function parseArtifactEquipmentInfo(aName, aVal, baseDc = 0, opts = {}) {
   const source = opts.source === 'bag' ? 'bag' : 'artifact';
   const rawName = String(safeVal(aVal?.name) || aName || '').trim();
   const itemId = String(safeVal(aVal?.id) || (source === 'bag' ? `bag_${rawName}` : `art_${rawName}`)).trim();
-  const grade = String(safeVal(aVal?.tier) ?? safeVal(aVal?.等级) ?? '').trim();
+  const grade = String(safeVal(aVal?.tier) ?? safeVal(aVal?.品阶) ?? safeVal(aVal?.等级) ?? '').trim();
   const type = String(safeVal(aVal?.类型) ?? '').trim();
   const desc = String(safeVal(aVal?.描述) ?? safeVal(aVal?.desc) ?? '').trim();
   const rawState = String(safeVal(aVal?.state) || '').trim().toLowerCase();
@@ -761,8 +761,8 @@ export function parseArtifactEquipmentInfo(aName, aVal, baseDc = 0, opts = {}) {
   // Slot resolution: explicit slot -> trump -> armor -> accessory -> main
   const rawSlot = String(safeVal(aVal?.slot) || '').trim().toLowerCase();
   let slot = 'main';
-  const trumpRe = /替死|草人|保命玉符|爆裂符|剑气符|遁逃符|剑意玉符|护道阵印|掩体道印|一次性|消耗|越阶底牌|爆器|雷珠|木偶/;
-  const armorRe = /法衣|道袍|仙裙|内甲|战甲|护甲|宝衣|护盾|灵纱|防具/;
+  const trumpRe = /替死|草人|保命玉符|爆裂符|剑气符|遁逃符|剑意玉符|护道阵印|掩体道印|一次性|消耗|越阶底牌|爆器|雷珠|木偶|火莲|杀意玉简|刀意残印|护魂晶|替劫青灯/;
+  const armorRe = /法衣|道袍|仙裙|仙裳|内甲|战甲|护甲|宝衣|护盾|灵纱|防具|玄黄玲珑塔/;
   const accessoryRe =
     /护魂玉|玉佩|阵盘|阵旗|阵法|储物|纳戒|手镯|洞天|灵灯|蒲团|罗盘|测灵|丹炉|药鼎|炼器炉|器鼎|符笔|阵笔|玉简|留影石|御兽|飞舟|灵舟|云梭|飞辇|楼船|辅助|饰品|聚灵|探察|敛息/;
   const offensiveWeaponRe = /剑|刀|枪|戟|鞭|弓|箭|印|锤|斧|铃|幡|刃/;

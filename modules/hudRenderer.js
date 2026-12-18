@@ -38,6 +38,7 @@ import {
 } from '../core/promptManager.js';
 import {
   EQUIPMENT_SLOT_CONFIG,
+  computeHeavenlyDaoEffectiveDc,
   computeRealHeroBonuses,
   extractRealFortuneClauses,
   formatBoundedPct,
@@ -100,6 +101,16 @@ function escapeHtml(val) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function isVwdTuple(val) {
+  return Array.isArray(val) && val.length === 2 && typeof val[1] === 'string';
+}
+
+function setVwdPreserving(obj, key, nextVal) {
+  if (!obj || typeof obj !== 'object') return;
+  const cur = obj[key];
+  obj[key] = isVwdTuple(cur) ? [nextVal, cur[1]] : nextVal;
 }
 
 function cssAttrEscape(val) {
@@ -5461,24 +5472,27 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
           const itemSource = triggerBtn.getAttribute('data-equip-source') || 'bag';
           if (!itemName) return;
           const mutatorFn = (draft) => {
+            const heroDraft = safeVal(draft?.主角);
+            if (!heroDraft || typeof heroDraft !== 'object') return;
             if (itemSource === 'bag') {
-              const bag = draft?.主角?.储物袋;
+              const bag = safeVal(heroDraft.储物袋);
               if (!bag || typeof bag !== 'object' || !(itemName in bag)) return;
-              const curQty = Math.floor(Number(safeVal(bag[itemName]?.数量) ?? 0));
+              const entry = safeVal(bag[itemName]);
+              const curQty = Math.floor(Number(safeVal(entry?.数量) ?? 0));
               if (!Number.isFinite(curQty) || curQty <= 1) {
                 delete bag[itemName];
-              } else {
-                bag[itemName].数量 = curQty - 1;
+              } else if (entry && typeof entry === 'object') {
+                setVwdPreserving(entry, '数量', curQty - 1);
               }
             } else {
-              const arts = draft?.主角?.器物;
+              const arts = safeVal(heroDraft.器物);
               if (!arts || typeof arts !== 'object' || !(itemName in arts)) return;
-              const item = arts[itemName];
+              const item = safeVal(arts[itemName]);
               if (!item || typeof item !== 'object') return;
-              item.损耗度 = 100;
-              if ('durability' in item) item.durability = 0;
-              if ('state' in item) item.state = 'damaged';
-              item.状态 = '已损毁';
+              setVwdPreserving(item, '损耗度', 100);
+              if ('durability' in item) setVwdPreserving(item, 'durability', 0);
+              if ('state' in item) setVwdPreserving(item, 'state', 'damaged');
+              setVwdPreserving(item, '状态', '已损毁');
             }
           };
           const mutateCall =
@@ -5516,13 +5530,13 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
           if (!itemName) return;
 
           const liveStat = hostAdapter.getSnapshot()?.statData || {};
-          const liveHero = liveStat?.主角 || {};
-          const liveArts = liveHero.器物 && typeof liveHero.器物 === 'object' ? liveHero.器物 : {};
+          const liveHero = safeVal(liveStat?.主角) || {};
+          const liveArts = safeVal(liveHero.器物) && typeof safeVal(liveHero.器物) === 'object' ? safeVal(liveHero.器物) : {};
           const targetRaw = liveArts[itemName];
           const baseDcNow = Math.max(0, parseRealDcNumber(String(safeVal(liveHero.境界) || '')) ?? 0);
 
           if (nextAction === 'equip' && targetRaw && typeof targetRaw === 'object') {
-            const parsedTarget = parseArtifactEquipmentInfo(itemName, targetRaw, baseDcNow, { source: 'artifact' });
+            const parsedTarget = parseArtifactEquipmentInfo(itemName, safeVal(targetRaw), baseDcNow, { source: 'artifact' });
             if (parsedTarget.isSoulBranded) {
               hostAdapter.notifyHost?.(
                 'warning',
@@ -5535,38 +5549,41 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
               return;
             }
             if (parsedTarget.isSealed) {
-              hostAdapter.notifyHost?.('warning', `「${itemName}」处于封印状态，暂不可装备`);
+              hostAdapter.notifyHost?.(
+                'warning',
+                `「${itemName}」处于器灵封印状态，暂不可装备，请先在诸天聊天群「李七夜·万古鉴宝启封」解除封印`
+              );
               return;
             }
             const slotKey = parsedTarget.slot;
             const slotCap = EQUIPMENT_SLOT_CONFIG[slotKey]?.capacity ?? 2;
-            const equippedInSlot = Object.entries(liveArts)
-              .filter(([k, v]) => k && !k.startsWith('$') && k !== itemName && v && typeof v === 'object')
-              .map(([k, v]) => parseArtifactEquipmentInfo(k, v, baseDcNow, { source: 'artifact' }))
-              .filter((it) => it.slot === slotKey && it.equipped);
-            if (slotCap > 1 && equippedInSlot.length >= slotCap) {
-              hostAdapter.notifyHost?.('warning', `「${EQUIPMENT_SLOT_CONFIG[slotKey]?.label || slotKey}」槽位已满（${equippedInSlot.length}/${slotCap}），请先卸下一件再装备`);
+            const slotList = computeHeavenlyDaoEffectiveDc(liveStat)?.equippedSlots?.[slotKey] || [];
+            if (slotCap > 1 && slotList.length >= slotCap && !slotList.some((it) => it.name === itemName)) {
+              hostAdapter.notifyHost?.('warning', `「${EQUIPMENT_SLOT_CONFIG[slotKey]?.label || slotKey}」槽位已满（${slotList.length}/${slotCap}），请先卸下一件再装备`);
               return;
             }
           }
 
           const mutatorFn = (draft) => {
-            const arts = draft?.主角?.器物;
+            const heroDraft = safeVal(draft?.主角);
+            const arts = safeVal(heroDraft?.器物);
             if (!arts || typeof arts !== 'object' || !(itemName in arts)) return;
-            const item = arts[itemName];
+            const item = safeVal(arts[itemName]);
             if (!item || typeof item !== 'object') return;
             const parsed = parseArtifactEquipmentInfo(itemName, item, baseDcNow, { source: 'artifact' });
             if (parsed.isBroken || parsed.isSealed || parsed.isSoulBranded) return;
             if (nextAction === 'equip' && parsed.slot === 'armor') {
-              for (const [k, v] of Object.entries(arts)) {
-                if (!k || k.startsWith('$') || k === itemName || !v || typeof v !== 'object') continue;
+              for (const [k, rawV] of Object.entries(arts)) {
+                if (!k || k.startsWith('$') || k === itemName || !rawV || typeof rawV !== 'object') continue;
+                const v = safeVal(rawV);
+                if (!v || typeof v !== 'object') continue;
                 const other = parseArtifactEquipmentInfo(k, v, baseDcNow, { source: 'artifact' });
                 if (other.slot === 'armor' && other.equipped) {
-                  v.状态 = '未装备';
+                  setVwdPreserving(v, '状态', '未装备');
                 }
               }
             }
-            item.状态 = nextAction === 'unequip' ? '未装备' : '已装备';
+            setVwdPreserving(item, '状态', nextAction === 'unequip' ? '未装备' : '已装备');
           };
           const mutateCall =
             typeof hostAdapter.mutateStatDataSafeViaMvu === 'function'
