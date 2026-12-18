@@ -95,12 +95,14 @@ export function normalizeUserDefaultPortraitsSettings(raw) {
 }
 
 export const DEFAULT_EXTENSION_SETTINGS = {
-  version: '1.3.0',
+  version: '1.4.0',
   enabled: true,
   enableDomPurifier: true,
   portraitAutoSniff: true,
   debugForceUnlock: false,
   crossRealmFortuneLink: true,
+  enableDarkLivestream: true,
+  disabledWidgetIds: [],
   theme: 'pine-gold',
   genderFilterMode: 'male-strict-female-bi',
   hudMaxWidthPx: 940,
@@ -244,10 +246,14 @@ export function ensureAndMigrateExtensionSettings(extensionSettingsRoot, storage
   const merged = {
     ...DEFAULT_EXTENSION_SETTINGS,
     ...existing,
-    version: '1.3.0',
+    version: '1.4.0',
   };
   merged.debugForceUnlock = Boolean(merged.debugForceUnlock);
   merged.crossRealmFortuneLink = merged.crossRealmFortuneLink !== false;
+  merged.enableDarkLivestream = merged.enableDarkLivestream !== false;
+  merged.disabledWidgetIds = Array.isArray(merged.disabledWidgetIds)
+    ? Array.from(new Set(merged.disabledWidgetIds.map((x) => String(x || '').trim()).filter(Boolean)))
+    : [];
 
   // Normalize any legacy v1.0.0 {edge, y} or {x, y} already saved in extensionSettings
   const normExistingDock = normalizeMobileOrbDock(merged.mobileOrbDock);

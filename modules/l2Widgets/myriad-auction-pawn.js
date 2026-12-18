@@ -1025,6 +1025,104 @@ export default {
       }
     };
 
+    const canCrossRealmPeer = () =>
+      liveCtx?.crossRealmFortuneLink !== false &&
+      typeof bridge?.setPeerWidgetState === 'function' &&
+      typeof bridge?.getPeerWidgetState === 'function';
+
+    const handleCrossExchange = async (target) => {
+      if (actionBusy || !canCrossRealmPeer()) return;
+      actionBusy = true;
+      try {
+        const st = ensureState();
+        if (Number(st.pawnTickets || 0) < 100) {
+          bridge.notify('warning', '万界当票不足 100，无法发起跨界灵汇');
+          return;
+        }
+        const peerId = target === 'live' ? 'celestial-livestream' : 'xiuzhen-chat-group';
+        const peerRes = bridge.setPeerWidgetState(peerId, (peerPrev) => {
+          const base = peerPrev && typeof peerPrev === 'object' ? { ...peerPrev } : {};
+          if (peerId === 'xiuzhen-chat-group') {
+            return {
+              ...base,
+              initialized: true,
+              points: Math.max(0, Number(base.points || 0) + 9),
+              messages: [
+                ...(Array.isArray(base.messages) ? base.messages : []),
+                {
+                  id: `xchg_${Date.now()}`,
+                  type: 'system',
+                  text: '✦ 诸天跨界灵汇：自「万界当铺」转入 100 当票，折算入账 +9 群积分！',
+                },
+              ].slice(-60),
+            };
+          }
+          return {
+            ...base,
+            initialized: true,
+            giftPoints: Math.max(0, Number(base.giftPoints || 0) + 90),
+            feed: [
+              ...(Array.isArray(base.feed) ? base.feed : []),
+              { id: `xchg_${Date.now()}`, type: 'system', text: '✦ 诸天跨界灵汇：自「万界当铺」转入 100 当票，折算 +90 打赏星辉！' },
+            ].slice(-40),
+          };
+        });
+        if (!peerRes) {
+          bridge.notify('warning', '当前未开启「诸天跨界气运互通」或目标模块暂不可达');
+          return;
+        }
+        bridge.setWidgetState((prev) => ({
+          ...prev,
+          pawnTickets: Math.max(0, Number(prev?.pawnTickets || 0) - 100),
+        }));
+        const gainText = peerId === 'xiuzhen-chat-group' ? '+9 群积分（诸天聊天群）' : '+90 星辉（万界天幕直播间）';
+        recordRollback({ ticketDelta: 100 }, `跨界灵汇：消耗 100 当票兑换 ${gainText}`);
+        bridge.notify('success', `跨界灵汇成功！已汇入 ${gainText}`);
+        refreshViews();
+      } finally {
+        actionBusy = false;
+      }
+    };
+
+    const handleRelayToLivestream = async () => {
+      if (actionBusy || !canCrossRealmPeer()) return;
+      actionBusy = true;
+      try {
+        const peerRes = bridge.setPeerWidgetState('celestial-livestream', (peerPrev) => {
+          const base = peerPrev && typeof peerPrev === 'object' ? { ...peerPrev } : {};
+          return {
+            ...base,
+            initialized: true,
+            viewers: Number(base.viewers || 0) + 420,
+            popularity: Number(base.popularity || 0) + 680,
+            hotTopic: '诸天拍卖会实况竞价',
+            feed: [
+              ...(Array.isArray(base.feed) ? base.feed : []),
+              {
+                id: `relay_auc_${Date.now()}`,
+                type: 'system',
+                text: '🔨 诸天拍卖会开启天幕实况转播！各大包厢正在激烈喊价，看客热度飙升！',
+              },
+            ].slice(-40),
+          };
+        });
+        if (!peerRes) return;
+        bridge.setWidgetState((prev) => ({
+          ...prev,
+          bidLogs: [...(prev?.bidLogs || []), '📺 已接通「万界天幕直播间」实况转播，诸天看客涌入围观叫价！'].slice(-12),
+        }));
+        recordRollback({ removeBidCount: 1 }, '开启诸天拍卖会天幕实况转播');
+        await dispatchMarketAction({
+          kind: 'relay-livestream',
+          text: '主角在「诸天拍卖会」开启「万界天幕直播间」实况转播，引发贵宾包厢抬价与天幕看客围观打赏！',
+        });
+        bridge.notify('success', '已开启拍卖会天幕实况转播（直播间人气 +680）');
+        refreshViews();
+      } finally {
+        actionBusy = false;
+      }
+    };
+
     const collectSellable = (stat) => {
       const artifacts = getSectionObj(stat, '器物', false) || {};
       const bag = getSectionObj(stat, '储物袋', false) || {};
@@ -1082,6 +1180,7 @@ export default {
               </div>
               <div class="dyw-map-grid">
                 ${VAULT_GOODS.map((v) => `<div class="dyw-map-card"><div class="dyw-map-card-head"><span class="dyw-map-card-title">${esc(v.name)}</span><span class="dyw-map-pill">${v.costTickets} 当票</span></div><div class="dyw-map-muted">${esc(v.kind)}${v.grade ? ` · ${esc(v.grade)}` : ''} · ${esc(v.desc)}</div><div class="dyw-map-btn-row"><button type="button" class="dyw-map-btn is-jade" data-vault-id="${esc(v.id)}" ${Number(st.pawnTickets || 0) >= v.costTickets ? '' : 'disabled'}>当票换取</button></div></div>`).join('')}
+                ${canCrossRealmPeer() ? `<div class="dyw-map-card"><div class="dyw-map-card-head"><span class="dyw-map-card-title">✧ 诸天跨界灵汇</span><span class="dyw-map-pill">10% 折损</span></div><div class="dyw-map-muted">把多余万界当票跨界兑换为群积分或天幕打赏星辉。</div><div class="dyw-map-btn-row"><button type="button" class="dyw-map-btn is-jade" data-xchg-peer="chat" ${Number(st.pawnTickets || 0) >= 100 ? '' : 'disabled'}>100 当票 → 9 群积分</button><button type="button" class="dyw-map-btn is-jade" data-xchg-peer="live" ${Number(st.pawnTickets || 0) >= 100 ? '' : 'disabled'}>100 当票 → 90 星辉</button></div></div>` : ''}
               </div>
             </div>`;
         }
@@ -1101,7 +1200,7 @@ export default {
         return `
           <div class="dyw-map-subview">
             <div class="dyw-map-card">
-              <div class="dyw-map-card-head"><span class="dyw-map-card-title">主角寄拍台（包装溢价拍卖）</span><button type="button" class="dyw-map-btn is-jade" data-act="req-lots">⟳ 征集新拍品</button></div>
+              <div class="dyw-map-card-head"><span class="dyw-map-card-title">主角寄拍台（包装溢价拍卖）</span><div class="dyw-map-btn-row"><button type="button" class="dyw-map-btn is-jade" data-act="req-lots">⟳ 征集新拍品</button>${canCrossRealmPeer() ? `<button type="button" class="dyw-map-btn" data-act="relay-live">📺 天幕实况转播</button>` : ''}</div></div>
               <select class="dyw-map-sel" data-auc-sel="1">
                 ${sellables.length ? sellables.map((c, idx) => `<option value="${idx}">[${esc(c.category)}] ${esc(c.name)}（持有 ${c.owned}）</option>`).join('') : '<option value="-1">暂无可寄拍物品</option>'}
               </select>
@@ -1183,6 +1282,10 @@ export default {
       scopeEl.querySelector('[data-act="req-lots"]')?.addEventListener('click', async () => {
         await dispatchMarketAction({ kind: 'request-lots', text: '主角在「诸天拍卖会」要求拍卖师呈上 2~3 件契合当前境界的压轴新拍品(newLots)' });
         bridge.notify('success', '已向诸天拍卖台征集本期压轴新拍品');
+      });
+      scopeEl.querySelector('[data-act="relay-live"]')?.addEventListener('click', () => void handleRelayToLivestream());
+      scopeEl.querySelectorAll('[data-xchg-peer]').forEach((btn) => {
+        btn.addEventListener('click', () => void handleCrossExchange(btn.getAttribute('data-xchg-peer')));
       });
       scopeEl.querySelectorAll('[data-buy-lot]').forEach((btn) => {
         btn.addEventListener('click', () => void handleBuyLot(btn.getAttribute('data-buy-lot')));
@@ -1334,9 +1437,31 @@ export default {
       '【输出格式】',
       '{{widget_schema}}',
     ].join('\n'),
+    hasActiveContext(bridge) {
+      const st = bridge.getWidgetState() || {};
+      const debt = Number(st.debtLower || 0);
+      const contracts = Array.isArray(st.intangibleContracts) ? st.intangibleContracts : [];
+      return debt > 0 || contracts.length > 0;
+    },
     buildContext(bridge) {
       const st = bridge.getWidgetState() || {};
-      return `万界当票：${Number(st.pawnTickets || 0)} · 债务：${Number(st.debtLower || 0)} 下品灵石 · 活当契：${(st.activePawns || []).length} 份`;
+      const debt = Number(st.debtLower || 0);
+      const contracts = Array.isArray(st.intangibleContracts) ? st.intangibleContracts : [];
+      const parts = [
+        `万界当票：${Number(st.pawnTickets || 0)} · 债务：${debt} 下品灵石 · 活当契：${(st.activePawns || []).length} 份`,
+      ];
+      if (debt > 0) {
+        parts.push(
+          `【未清偿天道债务警报：尚欠 ${debt} 下品灵石；请在剧情中自然体现万界当铺掌柜传音催债、气运滞涩或压迫感，直至玩家在当铺还清】`
+        );
+      }
+      if (contracts.length > 0) {
+        const listText = contracts
+          .map((c) => `「${String(c.label || '')}」（${String(c.desc || '').slice(0, 60)}）`)
+          .join('；');
+        parts.push(`【未赎回无形典当契约（请于主线剧情兑现代价，赎回即消）：${listText}】`);
+      }
+      return parts.join('\n');
     },
   },
 

@@ -27,7 +27,7 @@ import {
   unregisterL2Widget,
 } from '../modules/l2WidgetRegistry.js';
 
-export const DAOYUAN_API_VERSION = '1.3.0';
+export const DAOYUAN_API_VERSION = '1.4.0';
 
 function safeCloneJson(val) {
   try {
@@ -333,7 +333,10 @@ export function createPluginApiBridge({ win, adapter, hud }) {
       };
     },
     setL2WidgetEnabled: (widgetId, enabled) => {
-      const updated = setL2WidgetEnabled(widgetId, enabled);
+      const updated =
+        typeof adapter?.setWidgetEnabled === 'function'
+          ? adapter.setWidgetEnabled(widgetId, enabled)
+          : setL2WidgetEnabled(widgetId, enabled);
       if (updated) {
         emit('l2-widgets', { action: 'toggle', id: String(widgetId || '').trim(), enabled: Boolean(enabled) });
         void hud?.refresh?.(true);
@@ -390,6 +393,31 @@ export function createPluginApiBridge({ win, adapter, hud }) {
       emit('settings', { crossRealmFortuneLink: flag });
       void hud?.refresh?.(true);
       return flag;
+    },
+    getEnableDarkLivestream: () => {
+      if (typeof adapter?.getEnableDarkLivestream === 'function') {
+        return Boolean(adapter.getEnableDarkLivestream());
+      }
+      const s = adapter?.getSettings?.();
+      return s ? s.enableDarkLivestream !== false : true;
+    },
+    setEnableDarkLivestream: (enabled) => {
+      const flag = Boolean(enabled);
+      if (typeof adapter?.setEnableDarkLivestream === 'function') {
+        adapter.setEnableDarkLivestream(flag);
+      } else {
+        adapter?.onUpdateSettings?.({ enableDarkLivestream: flag });
+      }
+      emit('settings', { enableDarkLivestream: flag });
+      void hud?.refresh?.(true);
+      return flag;
+    },
+    getDisabledWidgetIds: () => {
+      if (typeof adapter?.getDisabledWidgetIds === 'function') {
+        return adapter.getDisabledWidgetIds();
+      }
+      const s = adapter?.getSettings?.();
+      return Array.isArray(s?.disabledWidgetIds) ? [...s.disabledWidgetIds] : [];
     },
     getReprocessFloorStatus: () => {
       if (typeof adapter?.getReprocessFloorStatus === 'function') {

@@ -61,6 +61,7 @@ import {
   mutateStatDataSafe,
   setL2WidgetCrossRealmLink,
   setL2WidgetDebugForceUnlock,
+  setL2WidgetEnabled,
 } from '../modules/l2WidgetRegistry.js';
 import {
   applyDifficultyUpgrade,
@@ -1148,6 +1149,17 @@ export function createStHostAdapter(opts = {}) {
     return ensured;
   }
 
+  function syncDisabledWidgetsToRegistry(idsOverride) {
+    const rawIds = Array.isArray(idsOverride) ? idsOverride : getSettings().disabledWidgetIds;
+    const disabledSet = new Set(
+      (Array.isArray(rawIds) ? rawIds : []).map((x) => String(x || '').trim()).filter(Boolean)
+    );
+    for (const w of listL2Widgets({ side: 'all' })) {
+      setL2WidgetEnabled(w.id, !disabledSet.has(w.id));
+    }
+    return Array.from(disabledSet);
+  }
+
   function saveSettings(partial) {
     const ctx = getStContext();
     const current = getSettings();
@@ -1170,6 +1182,15 @@ export function createStHostAdapter(opts = {}) {
       if ('crossRealmFortuneLink' in persisted) {
         current.crossRealmFortuneLink = Boolean(current.crossRealmFortuneLink);
         setL2WidgetCrossRealmLink(current.crossRealmFortuneLink);
+      }
+      if ('enableDarkLivestream' in persisted) {
+        current.enableDarkLivestream = persisted.enableDarkLivestream !== false;
+      }
+      if ('disabledWidgetIds' in persisted) {
+        current.disabledWidgetIds = Array.isArray(persisted.disabledWidgetIds)
+          ? Array.from(new Set(persisted.disabledWidgetIds.map((x) => String(x || '').trim()).filter(Boolean)))
+          : [];
+        syncDisabledWidgetsToRegistry(current.disabledWidgetIds);
       }
       if (rawUserDefaultPortraits && typeof rawUserDefaultPortraits === 'object') {
         current.userDefaultPortraits = normalizeUserDefaultPortraitsSettings({
@@ -2987,6 +3008,51 @@ export function createStHostAdapter(opts = {}) {
         }
       }
       return flag;
+    },
+    getEnableDarkLivestream: () => {
+      const s = getSettings();
+      return s ? s.enableDarkLivestream !== false : true;
+    },
+    setEnableDarkLivestream: (enabled) => {
+      const flag = Boolean(enabled);
+      saveSettings({ enableDarkLivestream: flag });
+      for (const cb of settingsListeners) {
+        try {
+          cb({ enableDarkLivestream: flag });
+        } catch {
+          // ignore
+        }
+      }
+      return flag;
+    },
+    getDisabledWidgetIds: () => {
+      const s = getSettings();
+      return Array.isArray(s?.disabledWidgetIds) ? [...s.disabledWidgetIds] : [];
+    },
+    syncDisabledWidgetsToRegistry: () => syncDisabledWidgetsToRegistry(),
+    listL2Widgets: (opts = {}) => listL2Widgets({ ...(opts || {}), side: 'all', summaryOnly: true }),
+    setWidgetEnabled: (widgetId, enabled) => {
+      const cleanId = String(widgetId || '').trim();
+      if (!cleanId) return false;
+      const nextEnabled = Boolean(enabled);
+      const curSet = new Set(
+        (Array.isArray(getSettings().disabledWidgetIds) ? getSettings().disabledWidgetIds : [])
+          .map((x) => String(x || '').trim())
+          .filter(Boolean)
+      );
+      if (nextEnabled) curSet.delete(cleanId);
+      else curSet.add(cleanId);
+      const updated = setL2WidgetEnabled(cleanId, nextEnabled);
+      saveSettings({ disabledWidgetIds: Array.from(curSet) });
+      syncPrompt(false);
+      for (const cb of settingsListeners) {
+        try {
+          cb({ disabledWidgetIds: Array.from(curSet) });
+        } catch {
+          // ignore
+        }
+      }
+      return updated;
     },
     getOutputMode,
     setOutputMode,

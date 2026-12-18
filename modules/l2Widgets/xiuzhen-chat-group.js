@@ -4546,6 +4546,112 @@ export default {
       }
     };
 
+    const canCrossRealmPeer = () =>
+      liveCtx?.crossRealmFortuneLink !== false &&
+      typeof bridge?.setPeerWidgetState === 'function' &&
+      typeof bridge?.getPeerWidgetState === 'function';
+
+    const handleCrossRealmExchange = async (target) => {
+      if (shopActionBusy || !canCrossRealmPeer()) return false;
+      shopActionBusy = true;
+      try {
+        const st = ensureState();
+        if (Number(st.points || 0) < 10) {
+          bridge.notify('warning', '群积分不足 10，无法发起跨界灵汇');
+          return false;
+        }
+        const peerId = target === 'pawn' ? 'myriad-auction-pawn' : 'celestial-livestream';
+        const peerRes = bridge.setPeerWidgetState(peerId, (peerPrev) => {
+          const base = peerPrev && typeof peerPrev === 'object' ? { ...peerPrev } : {};
+          if (peerId === 'myriad-auction-pawn') {
+            return {
+              ...base,
+              pawnTickets: Math.max(0, Number(base.pawnTickets || 0) + 90),
+              logs: [
+                { id: `xchg_${Date.now()}`, time: '灵汇', text: '自「诸天聊天群」转入 10 群积分，折算 +90 万界当票' },
+                ...(Array.isArray(base.logs) ? base.logs : []),
+              ].slice(0, 30),
+            };
+          }
+          return {
+            ...base,
+            initialized: true,
+            giftPoints: Math.max(0, Number(base.giftPoints || 0) + 90),
+            feed: [
+              ...(Array.isArray(base.feed) ? base.feed : []),
+              { id: `xchg_${Date.now()}`, type: 'system', text: '✦ 诸天跨界灵汇：自「诸天聊天群」转入 10 群积分，折算 +90 打赏星辉！' },
+            ].slice(-40),
+          };
+        });
+        if (!peerRes) {
+          bridge.notify('warning', '当前未开启「诸天跨界气运互通」或目标模块暂不可达');
+          return false;
+        }
+        const msgId = `xzcg_xchg_${Date.now()}`;
+        const gainText = peerId === 'myriad-auction-pawn' ? '+90 万界当票（万界当铺）' : '+90 打赏星辉（天幕直播间）';
+        bridge.setWidgetState((prev) => ({
+          ...prev,
+          points: Math.max(0, Number(prev?.points || 0) - 10),
+          messages: [
+            ...(prev?.messages || []),
+            { id: msgId, type: 'system', text: `✦ 跨界灵汇：消耗 10 群积分兑换 ${gainText}！` },
+          ].slice(-60),
+        }));
+        recordPendingRefund({ pointsDelta: 10, messageIdsAdded: [msgId] }, `跨界灵汇：10 群积分兑换 ${gainText}`);
+        bridge.notify('success', `跨界灵汇成功！已汇入 ${gainText}`);
+        refreshAllViews();
+        return true;
+      } finally {
+        shopActionBusy = false;
+      }
+    };
+
+    const handleInviteCrossRealm = async () => {
+      if (shopActionBusy || !canCrossRealmPeer()) return false;
+      shopActionBusy = true;
+      try {
+        const heroName = String(unwrapVal(readLiveStatDataCompat(bridge)?.主角?.姓名) || '我');
+        bridge.setPeerWidgetState('celestial-livestream', (peerPrev) => {
+          const base = peerPrev && typeof peerPrev === 'object' ? { ...peerPrev } : {};
+          return {
+            ...base,
+            initialized: true,
+            viewers: Number(base.viewers || 0) + 260,
+            popularity: Number(base.popularity || 0) + 320,
+            feed: [
+              ...(Array.isArray(base.feed) ? base.feed : []),
+              { id: `inv_chat_${Date.now()}`, type: 'system', text: `💬 ${heroName}在诸天聊天群转发了本直播间，群友大佬正在赶来捧场！` },
+            ].slice(-40),
+          };
+        });
+        bridge.setPeerWidgetState('myriad-auction-pawn', (peerPrev) => {
+          const base = peerPrev && typeof peerPrev === 'object' ? { ...peerPrev } : {};
+          return {
+            ...base,
+            bidLogs: [...(Array.isArray(base.bidLogs) ? base.bidLogs : []), `💬 ${heroName}已邀约诸天聊天群大佬前来拍卖台/当铺围观！`].slice(-12),
+          };
+        });
+        const msgId = `xzcg_inv_${Date.now()}`;
+        bridge.setWidgetState((prev) => ({
+          ...prev,
+          messages: [
+            ...(prev?.messages || []),
+            { id: msgId, type: 'system', text: `📢 ${heroName}在群内发出联动呼唤：请诸位前辈移步天幕水镜与万界拍卖台捧场抬价/刷礼物！` },
+          ].slice(-60),
+        }));
+        recordPendingRefund({ messageIdsAdded: [msgId] }, '发起诸天跨界联动捧场邀约');
+        await dispatchAction({
+          kind: 'invite-cross-realm',
+          text: `${heroName}在诸天聊天群转发了「万界天幕直播间」与「诸天拍卖会」，邀请韩天尊、炎帝、叶天帝等群友前往围观刷礼物或下场抬价竞拍！`,
+        });
+        bridge.notify('success', '已向诸天群友发出跨界联动捧场邀约！');
+        refreshAllViews();
+        return true;
+      } finally {
+        shopActionBusy = false;
+      }
+    };
+
     // Action: Han Tianzun Little Green Bottle Herb Ripening
     const handleHerbRipen = async ({ itemSpec, sourceItem }) => {
       if (shopActionBusy) {
@@ -5715,6 +5821,22 @@ export default {
                 <button type="button" class="dyw-xzcg-btn is-jade" data-act="pawn-item">${SVG_PAWN_SCALE}<span>典当换分</span></button>
               </div>
             </div>
+            ${
+              canCrossRealmPeer()
+                ? `<div class="dyw-xzcg-card">
+                    <div class="dyw-xzcg-card-head">
+                      <span class="dyw-xzcg-card-title">✧ 诸天跨界灵汇与联动邀约</span>
+                      <span class="dyw-xzcg-points-tag">10% 跨界折损</span>
+                    </div>
+                    <div class="dyw-xzcg-muted">群积分可与天幕打赏星辉、万界当票实时互换，也可呼唤大佬前去直播间/拍卖台捧场抬价。</div>
+                    <div class="dyw-xzcg-btn-row">
+                      <button type="button" class="dyw-xzcg-btn is-jade" data-xchg-peer="live" ${Number(st.points || 0) >= 10 ? '' : 'disabled'}>10 积分 → 90 星辉</button>
+                      <button type="button" class="dyw-xzcg-btn is-jade" data-xchg-peer="pawn" ${Number(st.points || 0) >= 10 ? '' : 'disabled'}>10 积分 → 90 当票</button>
+                      <button type="button" class="dyw-xzcg-btn is-gold" data-act="invite-cross-realm">📢 邀群友捧场直播/拍卖</button>
+                    </div>
+                  </div>`
+                : ''
+            }
             <div class="dyw-xzcg-shop-filters" role="tablist" aria-label="积分阁分类筛选">
               ${SHOP_CATEGORIES.map((cat) => {
                 const count =
@@ -6177,6 +6299,12 @@ export default {
           if (spec) void handleRedeemPoints(spec);
         });
       });
+
+      scopeEl.querySelectorAll('[data-xchg-peer]').forEach((btn) => {
+        btn.addEventListener('click', () => void handleCrossRealmExchange(btn.getAttribute('data-xchg-peer')));
+      });
+
+      scopeEl.querySelector('[data-act="invite-cross-realm"]')?.addEventListener('click', () => void handleInviteCrossRealm());
 
       scopeEl.querySelectorAll('[data-quick-phrase]').forEach((btn) => {
         btn.addEventListener('click', () => {

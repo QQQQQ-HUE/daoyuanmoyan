@@ -490,8 +490,9 @@ export default {
 
     const getModeFlags = () => {
       const stat = (typeof bridge.getStatData === 'function' ? bridge.getStatData() : {}) || {};
-      const hasNormal = isFortuneActiveOnStat(stat, ['直播修仙']) || !isFortuneActiveOnStat(stat, ['双修直播']);
-      const hasDark = isFortuneActiveOnStat(stat, ['双修直播']) || Boolean(liveCtx?.crossRealmFortuneLink);
+      const darkAllowed = liveCtx?.enableDarkLivestream !== false;
+      const hasDark = darkAllowed && (isFortuneActiveOnStat(stat, ['双修直播']) || Boolean(liveCtx?.crossRealmFortuneLink));
+      const hasNormal = !hasDark || isFortuneActiveOnStat(stat, ['直播修仙']) || !isFortuneActiveOnStat(stat, ['双修直播']);
       return { stat, hasNormal, hasDark };
     };
 
@@ -762,6 +763,106 @@ export default {
       refreshViews();
     };
 
+    const canCrossRealmPeer = () =>
+      liveCtx?.crossRealmFortuneLink !== false &&
+      typeof bridge?.setPeerWidgetState === 'function' &&
+      typeof bridge?.getPeerWidgetState === 'function';
+
+    const handleCrossExchange = async (target) => {
+      if (actionBusy || !canCrossRealmPeer()) return;
+      actionBusy = true;
+      try {
+        const st = ensureState();
+        if (Number(st.giftPoints || 0) < 100) {
+          bridge.notify('warning', '打赏星辉不足 100，无法发起跨界灵汇');
+          return;
+        }
+        const peerId = target === 'pawn' ? 'myriad-auction-pawn' : 'xiuzhen-chat-group';
+        const peerRes = bridge.setPeerWidgetState(peerId, (peerPrev) => {
+          const base = peerPrev && typeof peerPrev === 'object' ? { ...peerPrev } : {};
+          if (peerId === 'xiuzhen-chat-group') {
+            return {
+              ...base,
+              initialized: true,
+              points: Math.max(0, Number(base.points || 0) + 9),
+              messages: [
+                ...(Array.isArray(base.messages) ? base.messages : []),
+                {
+                  id: `xchg_${Date.now()}`,
+                  type: 'system',
+                  text: '✦ 诸天跨界灵汇：自「万界天幕直播间」转入 100 星辉，折算入账 +9 群积分！',
+                },
+              ].slice(-60),
+            };
+          }
+          return {
+            ...base,
+            pawnTickets: Math.max(0, Number(base.pawnTickets || 0) + 90),
+            logs: [
+              { id: `xchg_${Date.now()}`, time: '灵汇', text: '自「万界天幕直播间」转入 100 星辉，折算 +90 万界当票' },
+              ...(Array.isArray(base.logs) ? base.logs : []),
+            ].slice(0, 30),
+          };
+        });
+        if (!peerRes) {
+          bridge.notify('warning', '当前未开启「诸天跨界气运互通」或目标模块暂不可达');
+          return;
+        }
+        bridge.setWidgetState((prev) => ({
+          ...prev,
+          giftPoints: Math.max(0, Number(prev?.giftPoints || 0) - 100),
+        }));
+        const gainText = peerId === 'xiuzhen-chat-group' ? '+9 群积分（诸天聊天群）' : '+90 万界当票（万界当铺）';
+        recordRollback({ starlightDelta: 100 }, `跨界灵汇：消耗 100 星辉兑换 ${gainText}`);
+        bridge.notify('success', `跨界灵汇成功！已汇入 ${gainText}`);
+        refreshViews();
+      } finally {
+        actionBusy = false;
+      }
+    };
+
+    const handleInviteChatGroup = async () => {
+      if (actionBusy || !canCrossRealmPeer()) return;
+      actionBusy = true;
+      try {
+        const peerRes = bridge.setPeerWidgetState('xiuzhen-chat-group', (peerPrev) => {
+          const base = peerPrev && typeof peerPrev === 'object' ? { ...peerPrev } : {};
+          return {
+            ...base,
+            initialized: true,
+            messages: [
+              ...(Array.isArray(base.messages) ? base.messages : []),
+              {
+                id: `inv_live_${Date.now()}`,
+                type: 'system',
+                text: '📺 主播发出「万界天幕直播间」观礼邀约：诸位群友快来水镜围观捧场/刷打赏！',
+              },
+            ].slice(-60),
+          };
+        });
+        if (!peerRes) return;
+        const msgId = `cls_inv_${Date.now()}`;
+        bridge.setWidgetState((prev) => ({
+          ...prev,
+          viewers: Number(prev?.viewers || 0) + 300,
+          popularity: Number(prev?.popularity || 0) + 450,
+          feed: [
+            ...(prev?.feed || []),
+            { id: msgId, type: 'system', text: '💬 已向「诸天聊天群」发出观礼邀约，在线看客 +300！' },
+          ].slice(-40),
+        }));
+        recordRollback({ viewerDelta: -300, popularityDelta: -450, removeMsgIds: [msgId] }, '向诸天聊天群发出天幕直播观礼邀约');
+        await dispatchStreamAction({
+          kind: 'invite-chat-group',
+          text: '主播在「万界天幕直播间」向「诸天聊天群」群友发出围观邀约，请韩天尊/炎帝/叶天帝等群友刷弹幕整活或打赏星辉！',
+        });
+        bridge.notify('success', '已邀约诸天群友前来水镜围观捧场！');
+        refreshViews();
+      } finally {
+        actionBusy = false;
+      }
+    };
+
     const renderViewBody = (targetEl, isBig) => {
       const st = ensureState();
       const { stat, hasNormal, hasDark } = getModeFlags();
@@ -788,6 +889,7 @@ export default {
               <div class="dyw-cls-grid">
                 ${GIFT_EXCHANGES.map((g) => `<div class="dyw-cls-card"><div class="dyw-cls-card-head"><span class="dyw-cls-card-title">${esc(g.label)}</span><span class="dyw-cls-badge">${g.cost} 星辉</span></div><div class="dyw-cls-muted">${esc(g.desc)}</div><div class="dyw-cls-btn-row"><button type="button" class="dyw-cls-btn is-gold" data-gift-id="${esc(g.id)}" ${Number(st.giftPoints || 0) >= g.cost ? '' : 'disabled'}>提现入袋</button></div></div>`).join('')}
                 ${hasDark ? `<div class="dyw-cls-card"><div class="dyw-cls-card-head"><span class="dyw-cls-card-title">🌹 阴阳共鸣反哺</span><span class="dyw-cls-badge">40 共鸣</span></div><div class="dyw-cls-muted">把合欢暗幕积攒的欲念共鸣化为精纯修为(+8)与灵力(+15)，直接同步主角气海。</div><div class="dyw-cls-btn-row"><button type="button" class="dyw-cls-btn is-rose" data-act="dark-feedback" ${Number(st.resonance || 0) >= 40 ? '' : 'disabled'}>反哺修为灵力</button></div></div>` : ''}
+                ${canCrossRealmPeer() ? `<div class="dyw-cls-card"><div class="dyw-cls-card-head"><span class="dyw-cls-card-title">✧ 诸天跨界灵汇</span><span class="dyw-cls-badge">10% 跨界损耗</span></div><div class="dyw-cls-muted">将打赏星辉跨界兑换为诸天群积分或万界当票，实时同步至对应模块。</div><div class="dyw-cls-btn-row"><button type="button" class="dyw-cls-btn is-jade" data-xchg-peer="chat" ${Number(st.giftPoints || 0) >= 100 ? '' : 'disabled'}>100 星辉 → 9 群积分</button><button type="button" class="dyw-cls-btn is-jade" data-xchg-peer="pawn" ${Number(st.giftPoints || 0) >= 100 ? '' : 'disabled'}>100 星辉 → 90 当票</button></div></div>` : ''}
               </div>
             </div>`;
         }
@@ -841,6 +943,7 @@ export default {
             <button type="button" class="dyw-cls-btn is-jade" data-act="poll">📢 弹幕求救投票</button>
             <button type="button" class="dyw-cls-btn" data-act="hype">✨ 展示奇景冲榜</button>
             ${hasDark ? `<button type="button" class="dyw-cls-btn is-rose" data-act="dark-pulse">🌹 暗幕欲念共鸣</button>` : ''}
+            ${canCrossRealmPeer() ? `<button type="button" class="dyw-cls-btn is-gold" data-act="invite-chat">💬 群内邀约大佬围观</button>` : ''}
           </div>
           <div class="dyw-cls-composer">
             <input type="text" class="dyw-cls-inp" data-live-input="1" value="${esc(draftInput)}" placeholder="对诸天看客或暗幕观众说点什么..." />
@@ -937,6 +1040,10 @@ export default {
           if (spec) void handleWithdrawGift(spec);
         });
       });
+      scopeEl.querySelectorAll('[data-xchg-peer]').forEach((btn) => {
+        btn.addEventListener('click', () => void handleCrossExchange(btn.getAttribute('data-xchg-peer')));
+      });
+      scopeEl.querySelector('[data-act="invite-chat"]')?.addEventListener('click', () => void handleInviteChatGroup());
       scopeEl.querySelector('[data-act="dark-feedback"]')?.addEventListener('click', () => void handleDarkResonanceFeedback());
       scopeEl.querySelector('[data-act="poll"]')?.addEventListener('click', () => void handleHostSpeak('开启弹幕投票：当前局面诸位道友看我当进还是当退？有线索快刷出来！'));
       scopeEl.querySelector('[data-act="hype"]')?.addEventListener('click', () => {

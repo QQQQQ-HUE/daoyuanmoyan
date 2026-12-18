@@ -1280,6 +1280,22 @@ export function compileWidgetPromptsForChannel(rawPromptCfg, opts = {}) {
       (channel === 'immediate' && (isTargeted || (!targetWidgetId && pending.length > 0))) ||
       (forceActivateTarget && isTargeted);
 
+    // Build headless read-only safe bridge (supports unmounted widgets + isMobile + error isolation)
+    const bridge = createHeadlessL2WidgetBridge(w, {
+      ...hostDeps,
+      getStatData: hostDeps.getStatData || (() => statData),
+    });
+
+    const hasActiveCtx =
+      typeof w.promptSpec?.hasActiveContext === 'function' &&
+      (() => {
+        try {
+          return Boolean(w.promptSpec.hasActiveContext(bridge));
+        } catch {
+          return false;
+        }
+      })();
+
     if (!isForcedRun) {
       if (!unlocked && pending.length === 0) {
         compiledWidgets.push({
@@ -1294,7 +1310,7 @@ export function compileWidgetPromptsForChannel(rawPromptCfg, opts = {}) {
         });
         continue;
       }
-      if (eff.triggerMode === 'on_demand' && pending.length === 0) {
+      if (eff.triggerMode === 'on_demand' && pending.length === 0 && !hasActiveCtx) {
         compiledWidgets.push({
           widgetId: w.id,
           title: w.title,
@@ -1329,12 +1345,6 @@ export function compileWidgetPromptsForChannel(rawPromptCfg, opts = {}) {
         continue;
       }
     }
-
-    // Build headless read-only safe bridge (supports unmounted widgets + isMobile + error isolation)
-    const bridge = createHeadlessL2WidgetBridge(w, {
-      ...hostDeps,
-      getStatData: hostDeps.getStatData || (() => statData),
-    });
 
     let widgetContext = '';
     if (typeof w.promptSpec?.buildContext === 'function') {
@@ -1438,7 +1448,13 @@ export function compileWidgetPromptsForChannel(rawPromptCfg, opts = {}) {
       widgetId: w.id,
       title: w.title,
       active: true,
-      reason: isForcedRun ? '即时请求/模拟预览定向激活' : eff.triggerMode === 'on_demand' ? '待办队列触发' : '气运门控已解锁',
+      reason: isForcedRun
+        ? '即时请求/模拟预览定向激活'
+        : hasActiveCtx && pending.length === 0
+          ? '契约/债务常驻叙事触发'
+          : eff.triggerMode === 'on_demand'
+            ? '待办队列触发'
+            : '气运门控已解锁',
       ...eff,
       unlocked,
       pendingCount: pending.length,

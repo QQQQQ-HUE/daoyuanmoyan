@@ -90,6 +90,7 @@ import {
   resolveSupersededFortuneSets,
   setL2WidgetCrossRealmLink,
   setL2WidgetDebugForceUnlock,
+  setL2WidgetEnabled,
 } from './l2WidgetRegistry.js';
 
 const HOST_STYLE_ID = 'nyp-mvu-floating-host-style';
@@ -1906,6 +1907,9 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
       theme: snap.settings?.theme || 'pine-gold',
       outputMode: getCurrentOutputMode(snap),
       crossRealmFortuneLink: Boolean(hostAdapter.getCrossRealmFortuneLink?.() ?? getL2WidgetCrossRealmLink()),
+      enableDarkLivestream: Boolean(
+        hostAdapter.getEnableDarkLivestream?.() ?? (snap.settings?.enableDarkLivestream !== false)
+      ),
       hasActiveInput: detectWidgetActiveInput(shadowRoot, containerEl),
     };
   }
@@ -2399,6 +2403,20 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
           <div class="nyp-api-pop-row is-inline">
             <label class="nyp-api-pop-lbl"><input type="checkbox" data-api-field="crossRealmFortuneLink"${(hostAdapter.getCrossRealmFortuneLink?.() ?? (snap.settings?.crossRealmFortuneLink !== false) ?? getL2WidgetCrossRealmLink()) ? ' checked' : ''} /> 诸天跨界气运互通解锁（当铺/拍卖/神豪/借贷/直播/聊天群任一气运解锁全部诸天扩展）</label>
           </div>
+          <div class="nyp-api-pop-row is-inline">
+            <label class="nyp-api-pop-lbl"><input type="checkbox" data-api-field="enableDarkLivestream"${(hostAdapter.getEnableDarkLivestream?.() ?? (snap.settings?.enableDarkLivestream !== false)) ? ' checked' : ''} /> 开放「合欢暗幕」双修直播频道（关闭仅保留玄天水镜）</label>
+          </div>
+          <div class="nyp-api-pop-row">
+            <span class="nyp-api-pop-lbl">二级扩展组件独立启停</span>
+            <div class="nyp-api-pop-row is-inline" style="flex-wrap:wrap;gap:6px 10px;">
+              ${listL2Widgets({ side: 'all' })
+                .map(
+                  (w) =>
+                    `<label class="nyp-api-pop-lbl"><input type="checkbox" data-api-widget-toggle="${escapeHtml(w.id)}"${w.enabled !== false ? ' checked' : ''} /> ${escapeHtml(w.icon || '◈')} ${escapeHtml(w.title || w.id)}</label>`
+                )
+                .join('')}
+            </div>
+          </div>
           <div class="nyp-api-pop-row">
             <span class="nyp-api-pop-lbl">通道类型</span>
             <select class="nyp-api-pop-sel" data-api-field="provider">
@@ -2649,6 +2667,37 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
           : '已关闭跨界气运互通，恢复各扩展严格独立气运门控'
       );
       void refresh(true);
+    });
+
+    const darkStreamChk = mask.querySelector('[data-api-field="enableDarkLivestream"]');
+    darkStreamChk?.addEventListener('change', () => {
+      const nextVal = Boolean(darkStreamChk.checked);
+      if (typeof hostAdapter.setEnableDarkLivestream === 'function') {
+        hostAdapter.setEnableDarkLivestream(nextVal);
+      } else {
+        hostAdapter.onUpdateSettings?.({ enableDarkLivestream: nextVal });
+      }
+      setPopStatus(
+        nextVal
+          ? '已开放「合欢暗幕」双修直播频道'
+          : '已关闭「合欢暗幕」频道，天幕直播间仅保留玄天水镜'
+      );
+      void refresh(true);
+    });
+
+    mask.querySelectorAll('[data-api-widget-toggle]').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        const wid = String(chk.getAttribute('data-api-widget-toggle') || '').trim();
+        if (!wid) return;
+        const nextVal = Boolean(chk.checked);
+        if (typeof hostAdapter.setWidgetEnabled === 'function') {
+          hostAdapter.setWidgetEnabled(wid, nextVal);
+        } else {
+          setL2WidgetEnabled(wid, nextVal);
+        }
+        setPopStatus(`组件「${wid}」已${nextVal ? '启用' : '隐藏停用'}`);
+        void refresh(true);
+      });
     });
 
     vertexSaFile?.addEventListener('change', async () => {
@@ -3800,6 +3849,8 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
       if (act === 'save') {
         const debugVal = Boolean(mask.querySelector('[data-api-field="debugForceUnlock"]')?.checked);
         const crossRealmVal = Boolean(mask.querySelector('[data-api-field="crossRealmFortuneLink"]')?.checked);
+        const darkStreamEl = mask.querySelector('[data-api-field="enableDarkLivestream"]');
+        const darkStreamVal = darkStreamEl ? Boolean(darkStreamEl.checked) : true;
         if (typeof hostAdapter.setDebugForceUnlock === 'function') {
           hostAdapter.setDebugForceUnlock(debugVal);
         } else {
@@ -3810,10 +3861,14 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
         } else {
           setL2WidgetCrossRealmLink(crossRealmVal);
         }
+        if (typeof hostAdapter.setEnableDarkLivestream === 'function') {
+          hostAdapter.setEnableDarkLivestream(darkStreamVal);
+        }
         hostAdapter.onUpdateSettings?.({
           extraApi: nextCfg,
           debugForceUnlock: debugVal,
           crossRealmFortuneLink: crossRealmVal,
+          enableDarkLivestream: darkStreamVal,
         });
         syncApiHeaderBtnVisual();
         setPopStatus(
@@ -4515,6 +4570,7 @@ export function createDaoyuanExtensionHud(hostAdapter, options = {}) {
     const widgetDigest =
       (getL2WidgetDebugForceUnlock() ? 'U1:' : 'U0:') +
       (getL2WidgetCrossRealmLink() ? 'L1:' : 'L0:') +
+      (hostAdapter.getEnableDarkLivestream?.() !== false ? 'D1:' : 'D0:') +
       listL2Widgets({ side: 'all' })
         .map(
           (w) =>

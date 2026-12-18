@@ -312,6 +312,7 @@ export function normalizeWidgetPromptSpec(rawSpec, opts = {}) {
     template: content,
     schemaHint,
     buildContext: typeof rawSpec.buildContext === 'function' ? rawSpec.buildContext : null,
+    hasActiveContext: typeof rawSpec.hasActiveContext === 'function' ? rawSpec.hasActiveContext : null,
   };
 }
 
@@ -1219,6 +1220,44 @@ export function createL2WidgetBridge(widget, hostDeps = {}) {
         return {};
       }
     },
+    getPeerWidgetState: (targetWidgetId) => {
+      const cleanTarget = String(targetWidgetId || '').trim();
+      if (
+        !globalCrossRealmFortuneLink ||
+        !CROSS_REALM_LINKED_WIDGET_IDS.has(widgetId) ||
+        !CROSS_REALM_LINKED_WIDGET_IDS.has(cleanTarget)
+      ) {
+        return null;
+      }
+      try {
+        const st =
+          typeof hostDeps.getWidgetState === 'function' ? hostDeps.getWidgetState(cleanTarget) : {};
+        return clonePlain(st && typeof st === 'object' ? st : {});
+      } catch {
+        return null;
+      }
+    },
+    setPeerWidgetState: (targetWidgetId, patchOrFn) => {
+      const cleanTarget = String(targetWidgetId || '').trim();
+      if (
+        !globalCrossRealmFortuneLink ||
+        !CROSS_REALM_LINKED_WIDGET_IDS.has(widgetId) ||
+        !CROSS_REALM_LINKED_WIDGET_IDS.has(cleanTarget)
+      ) {
+        return null;
+      }
+      try {
+        if (typeof hostDeps.setWidgetState === 'function') {
+          const next = hostDeps.setWidgetState(cleanTarget, patchOrFn);
+          hostDeps.onWidgetStateChanged?.(cleanTarget);
+          return clonePlain(next || {});
+        }
+        return null;
+      } catch (err) {
+        safeNotify('error', `跨模块联动写入失败：${err?.message || '未知异常'}`);
+        return null;
+      }
+    },
     getUiSettings: () => {
       try {
         const st =
@@ -1357,6 +1396,8 @@ export function createHeadlessL2WidgetBridge(widget, hostDeps = {}) {
     resolvePortrait: base.resolvePortrait,
     mutateStatData: async () => ({ ok: false, readonly: true, reason: '无头提示词编译态仅支持只读访问' }),
     setWidgetState: () => base.getWidgetState(),
+    getPeerWidgetState: base.getPeerWidgetState,
+    setPeerWidgetState: () => null,
     setUiSettings: () => base.getUiSettings(),
     clearPendingActions: () => {},
     enqueueAction: async () => ({ ok: false, readonly: true }),
@@ -1457,7 +1498,16 @@ export function buildActiveL2WidgetsPromptAddon(params = {}) {
     // Strict priority: if promptSpec is declared, NEVER duplicate legacy buildPromptHint
     if (w.promptSpec && typeof w.promptSpec === 'object') {
       const defCfg = buildDefaultWidgetPromptConfig(w);
-      if (defCfg.triggerMode === 'on_demand' && pending.length === 0 && (!cleanTargetId || w.id !== cleanTargetId)) {
+      const hasActiveCtx =
+        typeof w.promptSpec.hasActiveContext === 'function' &&
+        (() => {
+          try {
+            return Boolean(w.promptSpec.hasActiveContext(bridge));
+          } catch {
+            return false;
+          }
+        })();
+      if (defCfg.triggerMode === 'on_demand' && pending.length === 0 && !hasActiveCtx && (!cleanTargetId || w.id !== cleanTargetId)) {
         continue;
       }
       let ctxStr = '';

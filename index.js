@@ -88,6 +88,13 @@ async function mountExtensionSettingsPanel(adapter, hudInstance) {
     el.dataset.tone = tone;
   };
 
+  const escHtml = (val) =>
+    String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
   const syncFormFromSettings = () => {
     const snap = adapter.getSnapshot();
     const s = snap.settings || {};
@@ -99,6 +106,8 @@ async function mountExtensionSettingsPanel(adapter, hudInstance) {
     const chkSniff = panelEl.querySelector('#dyq-ext-portrait-sniff');
     const chkDebugForceUnlock = panelEl.querySelector('#dyq-ext-debug-force-unlock');
     const chkCrossRealmLink = panelEl.querySelector('#dyq-ext-cross-realm-link');
+    const chkDarkLivestream = panelEl.querySelector('#dyq-ext-dark-livestream');
+    const widgetTogglesEl = panelEl.querySelector('#dyq-ext-widget-toggles');
     const selTheme = panelEl.querySelector('#dyq-ext-theme');
     const selGender = panelEl.querySelector('#dyq-ext-gender-filter');
     const selMaxW = panelEl.querySelector('#dyq-ext-max-width');
@@ -114,6 +123,22 @@ async function mountExtensionSettingsPanel(adapter, hudInstance) {
       chkCrossRealmLink.checked = Boolean(
         adapter.getCrossRealmFortuneLink?.() ?? (s.crossRealmFortuneLink !== false)
       );
+    }
+    if (chkDarkLivestream) {
+      chkDarkLivestream.checked = Boolean(
+        adapter.getEnableDarkLivestream?.() ?? (s.enableDarkLivestream !== false)
+      );
+    }
+    if (widgetTogglesEl) {
+      const widgets = adapter.listL2Widgets?.() || [];
+      widgetTogglesEl.innerHTML = widgets.length
+        ? widgets
+            .map(
+              (w) =>
+                `<label class="checkbox_label dyq-settings-row" for="dyq-ext-widget-${escHtml(w.id)}"><input id="dyq-ext-widget-${escHtml(w.id)}" type="checkbox" data-dyq-widget-toggle="${escHtml(w.id)}"${w.enabled !== false ? ' checked' : ''} /><span>${escHtml(w.icon || '◈')} ${escHtml(w.title || w.id)}（${escHtml(w.id)}）</span></label>`
+            )
+            .join('')
+        : '<div class="dyq-settings-status">当前尚未挂载二级扩展组件</div>';
     }
     if (selTheme) selTheme.value = String(s.theme || 'pine-gold');
     if (selGender) selGender.value = String(s.genderFilterMode || 'male-strict-female-bi');
@@ -308,6 +333,21 @@ async function mountExtensionSettingsPanel(adapter, hudInstance) {
         adapter.setCrossRealmFortuneLink(Boolean(t.checked));
       } else {
         adapter.onUpdateSettings({ crossRealmFortuneLink: Boolean(t.checked) });
+      }
+    } else if (t.id === 'dyq-ext-dark-livestream') {
+      if (typeof adapter.setEnableDarkLivestream === 'function') {
+        adapter.setEnableDarkLivestream(Boolean(t.checked));
+      } else {
+        adapter.onUpdateSettings({ enableDarkLivestream: Boolean(t.checked) });
+      }
+      void hudInstance.refresh?.(true);
+    } else if (t.getAttribute?.('data-dyq-widget-toggle')) {
+      const wid = String(t.getAttribute('data-dyq-widget-toggle') || '').trim();
+      if (wid) {
+        if (typeof adapter.setWidgetEnabled === 'function') {
+          adapter.setWidgetEnabled(wid, Boolean(t.checked));
+        }
+        void hudInstance.refresh?.(true);
       }
     } else if (t.id === 'dyq-ext-theme') {
       adapter.onUpdateSettings({ theme: String(t.value) });
@@ -595,6 +635,7 @@ export async function bootDaoyuanMysticEyeExtension() {
   // Zero-config static boot for any L2Widgets bundled by the AIS Workshop
   try {
     bootBundledL2Widgets();
+    adapter.syncDisabledWidgetsToRegistry?.();
   } catch (err) {
     adapter.notifyHost?.('warning', `加载内置二级组件失败：${err?.message || '未知异常'}`);
   }
